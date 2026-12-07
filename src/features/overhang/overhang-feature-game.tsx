@@ -159,7 +159,7 @@ export function OverhangFeatureGame() {
 
   const names = useRef<string[]>(Array(POOL).fill(''))
   const label = (i: number, rank: number, reason: number) => {
-    names.current[i] = `Whale #${rank} ${REASONS[reason]}`
+    names.current[i] = `Whale #${rank}${REASONS[reason].startsWith("'") ? '' : ' '}${REASONS[reason]}`
     setLabels([...names.current])
   }
 
