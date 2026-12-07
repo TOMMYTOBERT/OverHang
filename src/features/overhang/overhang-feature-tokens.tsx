@@ -8,7 +8,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated'
 import { formatError } from '@/features/wallet/util/format-error'
 
 import { useTokenInfos, useWalletTokens } from './data-access/use-overhang'
-import { fmtUsd, Section, Logo, short } from './ui/overhang-ui'
+import { fmtUsd, Logo, Section, WalletName } from './ui/overhang-ui'
 
 // A bag: every token in a wallet that CoinGecko can price, biggest position first.
 export function OverhangFeatureTokens({
@@ -42,7 +42,7 @@ export function OverhangFeatureTokens({
         onRemove ? (
           <View className="flex-row items-center" style={{ gap: 12 }}>
             {/* Addresses are case-sensitive, so keep them out of the upper-cased title. */}
-            <Text className="text-xs text-neutral-500">{short(owner)}</Text>
+            <WalletName address={owner} className="text-xs text-neutral-500" />
             <Pressable accessibilityLabel="Stop following" hitSlop={10} onPress={onRemove}>
               <Ionicons color="#737373" name="close" size={16} />
             </Pressable>

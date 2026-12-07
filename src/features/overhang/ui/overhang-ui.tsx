@@ -1,5 +1,8 @@
 import { type PropsWithChildren, type ReactNode, useEffect, useRef, useState } from 'react'
+import type { Address } from '@solana/kit'
 import { Image, Text, View } from 'react-native'
+
+import { useGetPrimarySkrDomain } from '@/features/wallet/data-access/use-get-primary-skr-domain'
 import Animated, {
   interpolateColor,
   useAnimatedStyle,
@@ -132,4 +135,22 @@ export function SkeletonPanel({ height }: { height: number }) {
   }, [o])
   const pulse = useAnimatedStyle(() => ({ opacity: o.value }))
   return <Animated.View style={[{ height, borderRadius: 24, backgroundColor: PANEL_BG }, pulse]} />
+}
+
+// A wallet's Seeker .skr name when it has one, else its known label (e.g. "LP"), else the short address.
+export function WalletName({
+  address,
+  label,
+  className,
+}: {
+  address: string
+  label?: string | null
+  className?: string
+}) {
+  const skr = useGetPrimarySkrDomain(address as Address).data
+  return (
+    <Text className={className} numberOfLines={1}>
+      {label || skr || short(address)}
+    </Text>
+  )
 }

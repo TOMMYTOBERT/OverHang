@@ -26,6 +26,7 @@ import {
   SkeletonPanel,
   Stat,
   useCountUp,
+  WalletName,
   Logo,
 } from './ui/overhang-ui'
 import { OverhangUiWallChart } from './ui/overhang-ui-wall-chart'
@@ -277,9 +278,7 @@ export function OverhangFeatureToken({ mint }: { mint: string }) {
                 >
                   <Pressable className="flex-row items-center gap-3">
                     <Text className="w-7 text-neutral-500">#{h.rank}</Text>
-                    <Text className="flex-1 text-white" numberOfLines={1}>
-                      {h.label || short(h.address)}
-                    </Text>
+                    <WalletName address={h.address} className="flex-1 text-white" label={h.label} />
                     <Text className="w-14 text-right text-neutral-400">{fmtPct(Number(h.percentage))}</Text>
                     <Text
                       className={`w-16 text-right font-semibold ${

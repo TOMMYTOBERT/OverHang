@@ -4,7 +4,7 @@ import { Linking, Pressable, Text, View } from 'react-native'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 
 import { useOverhang, useTokenInfos } from './data-access/use-overhang'
-import { ago, fmtPct, fmtPrice, fmtUsd, PANEL_BG, Section, short, Stat } from './ui/overhang-ui'
+import { ago, fmtPct, fmtPrice, fmtUsd, PANEL_BG, Section, short, Stat, WalletName } from './ui/overhang-ui'
 
 const num = (s: string | null | undefined) => (s == null ? null : Number(s))
 
@@ -45,7 +45,7 @@ export function OverhangFeatureHolder({ mint, address }: { mint: string; address
         <Text className="text-xs font-semibold uppercase tracking-widest text-neutral-500">
           #{h.rank} holder of {symbol}
         </Text>
-        <Text className="text-2xl font-bold text-white">{h.label || short(h.address)}</Text>
+        <WalletName address={h.address} className="text-2xl font-bold text-white" label={h.label} />
         <Pressable onPress={() => Linking.openURL(`https://solscan.io/account/${h.address}`)}>
           <Text className="text-sm text-brand">{short(h.address)} on Solscan →</Text>
         </Pressable>
