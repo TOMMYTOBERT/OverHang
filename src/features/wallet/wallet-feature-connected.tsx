@@ -3,6 +3,7 @@ import type { Account, useMobileWallet } from '@wallet-ui/react-native-kit'
 import { Pressable, Text, View } from 'react-native'
 
 import { OverhangFeatureDiscover } from '@/features/overhang/overhang-feature-discover'
+import { OverhangFeatureGameCard } from '@/features/overhang/overhang-feature-game'
 import { OverhangFeatureTokens } from '@/features/overhang/overhang-feature-tokens'
 import { OverhangFeatureWallets } from '@/features/overhang/overhang-feature-wallets'
 import { OverhangFeatureWatching } from '@/features/overhang/overhang-feature-watching'
@@ -35,6 +36,7 @@ export function WalletFeatureConnected({
       </View>
       <OverhangFeatureWatching />
       <OverhangFeatureDiscover />
+      <OverhangFeatureGameCard />
       <OverhangFeatureTokens owner={account.address} />
       <OverhangFeatureWallets />
     </View>

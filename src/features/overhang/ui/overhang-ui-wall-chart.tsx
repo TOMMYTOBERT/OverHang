@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { PermissionsAndroid, Text, Vibration, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Animated, { Easing, useAnimatedProps, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated'
 import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg'
@@ -7,16 +7,12 @@ import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg
 import { crossedWall, tradePrice, type Band, type Holder, type HolderMove } from '../data-access/overhang-core'
 import type { Candle } from '../data-access/use-overhang'
 import { ago, fmtPrice, fmtUsd } from './overhang-ui'
+import { vibrate } from './vibrate'
 
 const H = 240
 const WALL = '#F97316'
 const LINE = '#FFFFFF' // white price line stands out against the orange walls
 const BRAND = '#F97316'
-// Vibrating without the VIBRATE permission crashes on Android; builds before 1.3.0 don't have it.
-let canVibrate = false
-void PermissionsAndroid.check('android.permission.VIBRATE' as Parameters<typeof PermissionsAndroid.check>[0])
-  .then((ok) => (canVibrate = ok))
-  .catch(() => {})
 
 const AnimatedPath = Animated.createAnimatedComponent(Path)
 const AnimatedCircle = Animated.createAnimatedComponent(Circle)
@@ -94,7 +90,7 @@ export function OverhangUiWallChart({
   // One haptic tick when the drag starts and each time the finger crosses a wall.
   const wallCount = level ? wallsBelow(level) : null
   useEffect(() => {
-    if (wallCount !== null && canVibrate) Vibration.vibrate(12)
+    if (wallCount !== null) vibrate(12)
   }, [wallCount])
   const pan = Gesture.Pan()
     .activateAfterLongPress(120)

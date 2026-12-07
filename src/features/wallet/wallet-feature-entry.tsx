@@ -2,6 +2,7 @@ import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { Text, View } from 'react-native'
 
 import { OverhangFeatureDiscover } from '@/features/overhang/overhang-feature-discover'
+import { OverhangFeatureGameCard } from '@/features/overhang/overhang-feature-game'
 import { OverhangFeatureWallets } from '@/features/overhang/overhang-feature-wallets'
 import { OverhangFeatureWatching } from '@/features/overhang/overhang-feature-watching'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
@@ -32,6 +33,7 @@ export function WalletFeatureEntry() {
           </WalletUiConnectButton>
           <OverhangFeatureWatching />
           <OverhangFeatureDiscover />
+          <OverhangFeatureGameCard />
           <OverhangFeatureWallets />
         </>
       )}
