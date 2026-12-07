@@ -2,14 +2,16 @@
   "expo": {
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#111111",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
+      "permissions": ["android.permission.VIBRATE"],
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
-      "package": "com.anonymous.overhang",
-      "predictiveBackGestureEnabled": false
+      "package": "com.tommytobert.overhang",
+      "predictiveBackGestureEnabled": false,
+      "versionCode": 3
     },
     "experiments": {
       "reactCompiler": true,
@@ -37,18 +39,51 @@
             "image": "./assets/images/splash-icon.png",
             "imageWidth": 76
           },
-          "backgroundColor": "#208AEF"
+          "backgroundColor": "#111111",
+          "imageWidth": 160
         }
       ],
       "expo-status-bar",
-      "expo-font"
+      "expo-font",
+      "expo-background-task",
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "Holders",
+              "label": "Overhang holders",
+              "description": "Latest top-holder moves for the tokens you watch",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
+      ],
+      "expo-sharing"
     ],
     "scheme": "overhang",
     "slug": "overhang",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
     "web": {
       "favicon": "./assets/images/favicon.png",
       "output": "static"
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "a0059700-b0aa-4290-9dff-553701c73789"
+      }
+    },
+    "owner": "tommytobert",
+    "version": "1.2.0"
   }
 }

@@ -3,3 +3,31 @@
 
 @import 'heroui-native/styles';
 @source '../node_modules/heroui-native/lib';
+
+/* Overhang look: pure black panels, one orange (#f97316) for actions and walls, white price line, red/green only for sells/buys. Forced dark mode. */
+@theme {
+  --radius: 0.75rem;
+  /* Natural palette: one orange for actions and walls, red/green only for sells/buys. */
+  --color-brand: #f97316;
+  --color-wall: #f97316;
+}
+
+@layer theme {
+  :root {
+    @variant dark {
+      --background: oklch(0% 0 0);
+      --surface: oklch(14% 0 0);
+      --surface-secondary: oklch(18% 0 0);
+      --surface-tertiary: oklch(22% 0 0);
+      --overlay: oklch(16% 0 0);
+      --default: oklch(20% 0 0);
+      --field-background: oklch(14% 0 0);
+      --muted: oklch(62% 0 0);
+      --accent: #f97316;
+      --accent-foreground: oklch(0% 0 0);
+      --border: oklch(20% 0 0);
+      --separator: oklch(24% 0 0);
+      --segment: oklch(26% 0 0);
+    }
+  }
+}

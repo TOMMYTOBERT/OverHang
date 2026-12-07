@@ -1,0 +1,4 @@
+name = "overhang-proxy"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+# Secret, set once with: npx wrangler secret put CG_KEY
