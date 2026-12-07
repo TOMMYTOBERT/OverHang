@@ -34,10 +34,10 @@ export function WalletFeatureConnected({
           <Ionicons color="#737373" name="power" size={18} />
         </Pressable>
       </View>
+      <OverhangFeatureTokens owner={account.address} />
       <OverhangFeatureWatching />
       <OverhangFeatureDiscover />
       <OverhangFeatureGameCard />
-      <OverhangFeatureTokens owner={account.address} />
       <OverhangFeatureWallets />
     </View>
   )
