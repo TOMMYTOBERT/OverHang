@@ -5,6 +5,13 @@ where they will sell, and tells you the moment one of them does. Then you sell i
 
 Built for the Long Tail hackathon (Superteam Earn × CoinGecko), Seeker track.
 
+<p>
+  <img src="docs/screenshots/token.png" width="200" alt="Verdict and live wall chart" />
+  <img src="docs/screenshots/drag.png" width="200" alt="Drag the chart to see who breaks even" />
+  <img src="docs/screenshots/holder.png" width="200" alt="One top holder" />
+  <img src="docs/screenshots/how-it-works.png" width="200" alt="How Overhang works" />
+</p>
+
 ## The problem
 
 When you hold a small Solana token, your result depends on a handful of big wallets. If 10 wallets bought 25% above
@@ -30,6 +37,7 @@ None of them turn it into a sell plan on your phone.
 | **Holder detail**             | Tap any top holder: avg buy price, PnL, % of supply, how far from break-even, and their recent trades in the token                                                                                                                       |
 | **Share walls**               | Turn a token's walls and chart into an image and share it to X or Telegram                                                                                                                                                               |
 | **Follow any wallet**         | Paste any address (your cold wallet, a whale) and see its bag and walls, no connection needed                                                                                                                                            |
+| **Seeker .skr names**         | Holders and followed wallets show their primary .skr name (e.g. beeman.skr) instead of an address. Only the primary name the wallet chose, never a name someone sent it                                                                  |
 | **Home-screen widget**        | Your watched tokens and the latest top-holder move, refreshed in the background                                                                                                                                                          |
 
 Every number shows its coverage, for example "33 of the top 40 holders, 33% of supply". Walls are facts about where
@@ -51,7 +59,8 @@ All market data comes from the CoinGecko API (onchain / GeckoTerminal endpoints)
   Matched against the top holders, it shows the live holder moves and drives the alerts.
 - `/onchain/simple/networks/solana/token_price/{mint}` gives the current price.
 - `/onchain/networks/solana/tokens/multi/{mints}` gives name, symbol, logo and price for the tokens in your wallet.
-- `/onchain/networks/solana/tokens/{mint}/ohlcv/hour` gives the 72h price line under the walls.
+- `/onchain/networks/solana/tokens/{mint}/ohlcv/{minute|hour}` gives the 1H / 1D / 1W live chart and the 24h
+  sparklines in the trending list.
 - `/onchain/networks/solana/trending_pools` drives the "Trending on Solana" list, which works without a wallet.
 
 The API key never ships in the app. The app calls a small Cloudflare Worker ([`proxy/worker.js`](proxy/worker.js))
@@ -66,6 +75,9 @@ src/features/overhang/
   data-access/alerts-core.ts     pure logic: which alerts to send since the last check (tested)
   data-access/use-overhang.ts    CoinGecko (via proxy) + wallet token queries
   data-access/jupiter-sell.ts    Jupiter quote + swap, signed with Mobile Wallet Adapter
+  data-access/trigger-core.ts    pure math for limit sells: SOL amount for a USD target (tested)
+  data-access/jupiter-trigger.ts Jupiter Trigger: place, list and cancel limit sells
+  ui/overhang-ui-wall-chart.tsx  live SVG chart: walls, holder trades, drag readout
   data-access/alerts-task.ts     background check (expo-background-task) + notifications
   data-access/watch-store.ts     watched tokens in MMKV
   widget/                        Android home-screen widget (react-native-android-widget)
@@ -99,5 +111,7 @@ Deploy the proxy: `cd proxy && npx wrangler deploy && npx wrangler secret put CG
 - Built for **long-tail tokens**. Large tokens often have no buy-price data for their top holders, and the app says so.
 - Android limits background checks to about **every 15 minutes**. While the app is open it checks every 2 minutes.
 - Sells go through Jupiter with max 3% slippage. Overhang never holds funds or keys.
+- Limit sells are priced in SOL at today's rate, so the dollar trigger moves if SOL does. They need at least $5 and
+  expire after 7 days; cancel any time to get the tokens back.
 
 Data by [CoinGecko API](https://www.coingecko.com/en/api). On-chain data provided by GeckoTerminal.

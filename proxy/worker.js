@@ -10,7 +10,8 @@ const ROUTES = [
   [new RegExp(`^/onchain/networks/solana/tokens/${MINT}/top_holders$`), 300],
   [new RegExp(`^/onchain/networks/solana/tokens/${MINT}/trades$`), 30],
   [new RegExp(`^/onchain/networks/solana/tokens/${MINT}/(info|pools)$`), 600],
-  [new RegExp(`^/onchain/networks/solana/tokens/${MINT}/ohlcv/(minute|hour|day)$`), 120],
+  [new RegExp(`^/onchain/networks/solana/tokens/${MINT}/ohlcv/minute$`), 20], // the chart promises 20s updates
+  [new RegExp(`^/onchain/networks/solana/tokens/${MINT}/ohlcv/(hour|day)$`), 120],
   [/^\/onchain\/networks\/solana\/trending_pools$/, 300],
   [new RegExp(`^/onchain/networks/solana/tokens/multi/${MINT}(,${MINT})*$`), 60],
 ]
