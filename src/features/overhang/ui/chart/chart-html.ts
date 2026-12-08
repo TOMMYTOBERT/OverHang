@@ -24,7 +24,8 @@ const PAGE_SCRIPT = `
   // Tiny prices count their zeros like CoinGecko: 0.0₅1908 = 0.000001908. Same rule as chartPrice() in the app.
   function fmt(p) {
     if (!(p > 0)) return '';
-    var s = p.toFixed(precision);
+    // At least the current price's decimals, more for prices far below it: they would round to zero otherwise.
+    var s = p.toFixed(Math.min(Math.max(precision, 3 - Math.floor(Math.log10(p))), 18));
     var m = /^0\\.(000+)(\\d+)$/.exec(s);
     if (!m) return s;
     var n = String(m[1].length), sub = '';
@@ -177,6 +178,19 @@ const PAGE_SCRIPT = `
   });
   chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
 
+  // Scale the price axis to the candle bodies in view, not their wicks: one odd near-zero fill on a young token would
+  // otherwise squash every other candle into a thin band. A wick past the edge is simply cut off.
+  function bodyRange() {
+    var r = chart.timeScale().getVisibleLogicalRange();
+    if (!r || !bars.length) return null;
+    var lo = Infinity, hi = -Infinity;
+    for (var i = Math.max(0, Math.floor(r.from)); i <= Math.min(bars.length - 1, Math.ceil(r.to)); i++) {
+      lo = Math.min(lo, bars[i][1], bars[i][4]);
+      hi = Math.max(hi, bars[i][1], bars[i][4]);
+    }
+    return lo <= hi ? { priceRange: { minValue: lo, maxValue: hi } } : null;
+  }
+
   function makeMain() {
     if (markers) markers.detach();
     if (main) chart.removeSeries(main); // its wall lines go with it
@@ -184,7 +198,7 @@ const PAGE_SCRIPT = `
     main = mode === 'candles'
       ? chart.addSeries(LW.CandlestickSeries, {
           upColor: UP, downColor: DOWN, wickUpColor: UP, wickDownColor: DOWN, borderVisible: false,
-          priceLineStyle: LW.LineStyle.Dashed,
+          priceLineStyle: LW.LineStyle.Dashed, autoscaleInfoProvider: bodyRange,
         })
       : chart.addSeries(LW.AreaSeries, {
           lineColor: LINE, lineWidth: 2, topColor: 'rgba(255,255,255,0.16)', bottomColor: 'rgba(255,255,255,0)',

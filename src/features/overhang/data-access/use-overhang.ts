@@ -1,5 +1,6 @@
 import type { Address } from '@solana/kit'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMemo } from 'react'
 
 import { mainnetRpc } from '@/features/wallet/data-access/mainnet-rpc'
 
@@ -146,19 +147,28 @@ export function useCandles(mint: string, iv: Interval) {
     staleTime: weekly ? refresh : 10 * 60_000,
     refetchInterval: weekly ? refresh : false,
   })
+  // Each refresh fetches the newest few candles and adds them to everything earlier refreshes brought, so the screen
+  // keeps every candle since the history loaded (the newest 3 alone would leave a hole once it has been open a while).
+  const queryClient = useQueryClient()
   const tail = useQuery({
     queryKey: ['candles-tail', mint, iv],
-    queryFn: () => fetchCandles(mint, iv, TAIL),
+    queryFn: async ({ queryKey }) => {
+      const fresh = await fetchCandles(mint, iv, TAIL)
+      return mergeTail(queryClient.getQueryData<Candle[]>(queryKey) ?? [], fresh).slice(-HISTORY)
+    },
     enabled: !weekly && history.isSuccess,
     refetchInterval: refresh,
   })
   const tailData = weekly ? undefined : tail.data
+  // One array per change, not per render: the chart re-sends its overlays when this changes.
+  const candles = useMemo(() => (history.data ? mergeTail(history.data, tailData ?? []) : []), [history.data, tailData])
   return {
     history: history.data,
     tail: tailData,
-    candles: history.data ? mergeTail(history.data, tailData ?? []) : [],
+    candles,
     isLoading: history.isLoading,
     isError: history.isError,
+    retry: () => void history.refetch(),
   }
 }
 

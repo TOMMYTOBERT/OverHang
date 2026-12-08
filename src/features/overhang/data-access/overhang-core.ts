@@ -1,3 +1,5 @@
+import { getBase64Encoder } from '@solana/kit'
+
 // Pure Overhang logic: turns CoinGecko top_holders (with PnL) + trades into walls, profit-takers and holder moves.
 // No React / RN imports so it runs under plain Node for tests.
 
@@ -239,4 +241,14 @@ export function groupTradeMarks(marks: TradeMark[]) {
 export function mergeTail(full: Candle[], tail: Candle[]): Candle[] {
   if (tail.length === 0) return full
   return [...full.filter((c) => c.t < tail[0].t), ...tail]
+}
+
+const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/
+
+// Mobile Wallet Adapter sends a sign-in's signature and signed message as base64 text, and wallet-ui's
+// convertSignInResult turns that text into bytes without decoding it (@wallet-ui/core stringToUint8Array is a plain
+// TextEncoder). This decodes it; real bytes from a fixed wallet-ui are not base64 text and pass through untouched.
+export function decodeWalletBytes(bytes: Uint8Array): number[] {
+  const text = String.fromCharCode(...bytes)
+  return BASE64.test(text) ? Array.from(getBase64Encoder().encode(text)) : Array.from(bytes)
 }

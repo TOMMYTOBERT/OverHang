@@ -2,6 +2,7 @@ import type { SignInPayload, useMobileWallet } from '@wallet-ui/react-native-kit
 import { atom } from 'nanostores'
 import { createMMKV } from 'react-native-mmkv'
 
+import { decodeWalletBytes } from './overhang-core'
 import { API } from './use-overhang'
 
 // Seeker owners as confirmed by the server, per wallet address. Only the server decides: it checks a
@@ -48,8 +49,8 @@ export async function verifySeeker(signIn: ReturnType<typeof useMobileWallet>['s
   const result = await post<{ seeker: boolean; devices: number }>('/seeker/verify', {
     address,
     nonce: issued.nonce,
-    signature: Array.from(output.signature),
-    signedMessage: Array.from(output.signedMessage),
+    signature: decodeWalletBytes(output.signature),
+    signedMessage: decodeWalletBytes(output.signedMessage),
   })
   const all = { ...load(), [address]: { ...result, checkedAt: new Date().toISOString() } }
   storage.set(KEY, JSON.stringify(all))

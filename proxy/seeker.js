@@ -57,6 +57,31 @@ async function nonces(env, op, nonce, payload) {
   return r.json()
 }
 
+// Reads a request body but stops as soon as it passes `max` bytes (a missing content-length can't be trusted).
+async function readCapped(request, max) {
+  if (!request.body) return ''
+  const reader = request.body.getReader()
+  const chunks = []
+  let size = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.byteLength
+    if (size > max) {
+      await reader.cancel()
+      return null
+    }
+    chunks.push(value)
+  }
+  const all = new Uint8Array(size)
+  let at = 0
+  for (const c of chunks) {
+    all.set(c, at)
+    at += c.byteLength
+  }
+  return new TextDecoder().decode(all)
+}
+
 const isBytes = (a, min, max) =>
   Array.isArray(a) && a.length >= min && a.length <= max && a.every((b) => Number.isInteger(b) && b >= 0 && b <= 255)
 
@@ -86,8 +111,9 @@ export async function handleSeeker(request, env, path) {
   }
 
   if (path === '/seeker/verify') {
-    const text = await request.text()
-    if (text.length > MAX_BODY) return json({ error: 'Request too large.' }, 413)
+    if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY) return json({ error: 'Request too large.' }, 413)
+    const text = await readCapped(request, MAX_BODY)
+    if (text === null) return json({ error: 'Request too large.' }, 413)
     let body
     try {
       body = JSON.parse(text)

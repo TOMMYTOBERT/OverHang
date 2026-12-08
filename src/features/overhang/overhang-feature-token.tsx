@@ -104,17 +104,25 @@ export function OverhangFeatureToken({ mint }: { mint: string }) {
   const card = useRef<ComponentRef<typeof View>>(null)
   const chartView = useRef<ChartHandle>(null)
 
+  const sharing = useRef(false)
   const share = async () => {
-    // The chart lives in a WebView, which screenshots can't see: swap in a still picture of it while capturing.
-    await chartView.current?.freeze()
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))) // let the picture paint
-    let uri: string
+    // One share at a time: a second tap would swap the chart's still picture out from under the first capture.
+    if (sharing.current) return
+    sharing.current = true
     try {
-      uri = await captureRef(card as never, { format: 'png', quality: 1 })
+      // The chart lives in a WebView, which screenshots can't see: swap in a still picture of it while capturing.
+      await chartView.current?.freeze()
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))) // let the picture paint
+      let uri: string
+      try {
+        uri = await captureRef(card as never, { format: 'png', quality: 1 })
+      } finally {
+        chartView.current?.unfreeze()
+      }
+      await Sharing.shareAsync(uri, { dialogTitle: `${symbol} walls`, mimeType: 'image/png' })
     } finally {
-      chartView.current?.unfreeze()
+      sharing.current = false
     }
-    await Sharing.shareAsync(uri, { dialogTitle: `${symbol} walls`, mimeType: 'image/png' })
   }
 
   return (
@@ -172,7 +180,7 @@ export function OverhangFeatureToken({ mint }: { mint: string }) {
           </View>
         ) : null}
 
-        {price > 0 && (d || candles.length > 1) ? (
+        {d || q.isError ? (
           <Section
             right={
               <View className="flex-row rounded-full bg-neutral-900" style={{ padding: 2 }}>
@@ -226,6 +234,8 @@ export function OverhangFeatureToken({ mint }: { mint: string }) {
               price={price}
               ref={chartView}
               tail={chart.tail}
+              failed={chart.isError}
+              onRetry={chart.retry}
             />
           </Section>
         ) : null}

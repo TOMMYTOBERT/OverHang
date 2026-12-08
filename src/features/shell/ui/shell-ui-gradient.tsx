@@ -28,11 +28,13 @@ export function ShellUiGradientText({
   size,
   align = 'left',
   weight = '700',
+  header = false,
 }: {
   text: string
   size: number
   align?: 'left' | 'center'
   weight?: '600' | '700' | '800'
+  header?: boolean // a screen title: screen readers announce it as a heading
 }) {
   const id = useSvgId()
   const [width, setWidth] = useState(0)
@@ -40,7 +42,7 @@ export function ShellUiGradientText({
   return (
     <View
       accessibilityLabel={text}
-      accessibilityRole="header"
+      accessibilityRole={header ? 'header' : 'text'}
       accessible
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={{ alignSelf: 'stretch', height }}

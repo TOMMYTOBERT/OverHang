@@ -6,6 +6,7 @@ import {
   chartPrice,
   computeWalls,
   costBasis,
+  decodeWalletBytes,
   groupTradeMarks,
   groupWeekly,
   holderMoves,
@@ -199,4 +200,17 @@ test('mergeTail replaces the overlap with the fresh candles', () => {
   // The last candle was still running when the history loaded; the tail has its final close plus a new one.
   assert.deepEqual(mergeTail(full, [c(180, 2), c(240, 3)]), [c(60, 1), c(120, 1), c(180, 2), c(240, 3)])
   assert.equal(mergeTail(full, []), full)
+})
+
+test('decodeWalletBytes undoes wallet-ui turning base64 text into bytes', () => {
+  const signature = Uint8Array.from({ length: 64 }, (_, i) => (i * 37 + 11) % 256)
+  const message = new TextEncoder().encode(
+    'overhang wants you to sign in with your Solana account:\nAbc\n\nNonce: 1f2e',
+  )
+  // What the wallet returns over MWA, then what wallet-ui hands the app.
+  const fromWalletUi = (bytes: Uint8Array) => new TextEncoder().encode(Buffer.from(bytes).toString('base64'))
+  assert.deepEqual(decodeWalletBytes(fromWalletUi(signature)), Array.from(signature))
+  assert.deepEqual(decodeWalletBytes(fromWalletUi(message)), Array.from(message))
+  // Already real bytes (a fixed wallet-ui): left alone.
+  assert.deepEqual(decodeWalletBytes(message), Array.from(message))
 })

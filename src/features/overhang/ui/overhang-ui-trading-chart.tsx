@@ -1,5 +1,5 @@
 import { type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
-import { Image, Linking, StyleSheet, Text, View } from 'react-native'
+import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import { WebView, type WebViewMessageEvent } from 'react-native-webview'
 
 import {
@@ -28,6 +28,7 @@ export interface ChartHandle {
 }
 
 const HEIGHT = 330
+const TAIL_SENT = 3 // live updates only carry the newest candles
 const VISIBLE = 90 // candles in view when a chart opens; pinch out for more
 const NEAR_PCT = 50 // walls this close above the price stay in view (the same range as the verdict)
 
@@ -49,6 +50,8 @@ export function OverhangUiTradingChart({
   holders,
   mint,
   live,
+  failed = false,
+  onRetry,
   ref,
 }: {
   ref?: Ref<ChartHandle>
@@ -64,12 +67,15 @@ export function OverhangUiTradingChart({
   holders: Holder[]
   mint: string
   live: string // caption, e.g. "15m candles · updates every 30s"
+  failed?: boolean // the candle history couldn't be loaded
+  onRetry?: () => void
 }) {
   // WebView<object>, not the default WebView<undefined>: that type turns every prop into `never`.
   const web = useRef<WebView<object>>(null)
   const html = useMemo(() => chartHtml(), [])
   // Bumps each time the page (re)loads, so everything is sent again.
   const [session, setSession] = useState(0)
+  const [webKey, setWebKey] = useState(0)
   const [cross, setCross] = useState<{ t: number; price: number } | null>(null)
   const shownKey = useRef('')
   const precision = pricePrecision(price)
@@ -153,7 +159,8 @@ export function OverhangUiTradingChart({
     [marks],
   )
 
-  // The full history: on load, on a new interval or token, and when switching between candles and line.
+  // Everything the screen has (history plus every refresh since): on load, on a new interval or token, and when
+  // switching between candles and line. Sending the history alone would drop the candles added since it loaded.
   useEffect(() => {
     if (!session || !history) return
     send({
@@ -162,7 +169,7 @@ export function OverhangUiTradingChart({
       precision,
       visible: VISIBLE,
       fit: shownKey.current !== `${session}:${intervalKey}`,
-      candles: history.map(row),
+      candles: candles.map(row),
     })
     shownKey.current = `${session}:${intervalKey}`
     // `send` only reads a ref; walls and trades follow in their own message below.
@@ -170,7 +177,7 @@ export function OverhangUiTradingChart({
 
   // Live updates: only the newest candles travel, not the whole history again.
   useEffect(() => {
-    if (session && history && tail) send({ type: 'tail', candles: tail.map(row) })
+    if (session && history && tail) send({ type: 'tail', candles: tail.slice(-TAIL_SENT).map(row) })
   }, [session, history, tail])
 
   useEffect(() => {
@@ -206,7 +213,7 @@ export function OverhangUiTradingChart({
     if (wallCount !== null) vibrate(12)
   }, [wallCount])
 
-  const p = (x: number) => chartPrice(x, precision)
+  const p = (x: number) => chartPrice(x, Math.max(precision, pricePrecision(x)))
 
   return (
     <View className="gap-2">
@@ -216,10 +223,12 @@ export function OverhangUiTradingChart({
           <View className="gap-0.5">
             <Text className="text-base font-bold text-white">
               {p(level)}{' '}
-              <Text className={level >= price ? 'text-brand' : 'text-neutral-400'}>
-                {level >= price ? '+' : ''}
-                {((level / price - 1) * 100).toFixed(1)}%
-              </Text>
+              {price > 0 ? (
+                <Text className={level >= price ? 'text-brand' : 'text-neutral-400'}>
+                  {level >= price ? '+' : ''}
+                  {((level / price - 1) * 100).toFixed(1)}%
+                </Text>
+              ) : null}
               {tradesAt.length > 0 ? (
                 <Text className={tradesAt[0].m.kind === 'sell' ? 'text-sm text-red-500' : 'text-sm text-green-500'}>
                   {'  '}#{tradesAt[0].m.holder.rank} {tradesAt[0].m.kind === 'sell' ? 'sold' : 'bought'}{' '}
@@ -264,7 +273,9 @@ export function OverhangUiTradingChart({
           // Gestures stay inside the chart (pinch, scroll, crosshair); the page scrolls when you touch outside it.
           nestedScrollEnabled
           onMessage={onMessage}
-          onRenderProcessGone={() => web.current?.reload()}
+          key={webKey}
+          // Android killed the renderer (memory pressure): that WebView is dead, so mount a new one.
+          onRenderProcessGone={() => setWebKey((k) => k + 1)}
           // The only way out of the page is the TradingView logo: open it in the browser, never inside the app.
           onShouldStartLoadWithRequest={(r) => {
             if (r.url === 'about:blank') return true
@@ -280,8 +291,14 @@ export function OverhangUiTradingChart({
           style={{ backgroundColor: CHART_BG }}
         />
         {!history ? (
-          <View className="absolute inset-0 items-center justify-center" pointerEvents="none">
-            <Text className="text-sm text-neutral-500">Loading candles…</Text>
+          <View className="absolute inset-0 items-center justify-center" pointerEvents="box-none">
+            {failed ? (
+              <Pressable accessibilityRole="button" hitSlop={12} onPress={onRetry}>
+                <Text className="text-sm text-neutral-400">Couldn&apos;t load the candles. Tap to try again.</Text>
+              </Pressable>
+            ) : (
+              <Text className="text-sm text-neutral-500">Loading candles…</Text>
+            )}
           </View>
         ) : null}
         {still ? (
@@ -307,7 +324,8 @@ export function OverhangUiTradingChart({
         ) : null}
         <Text className="text-[10px] font-semibold text-brand">● LIVE</Text>
         <Text className="text-[10px] text-neutral-500">
-          {live} · now {fmtPrice(price)}
+          {live}
+          {price > 0 ? ` · now ${fmtPrice(price)}` : ''}
         </Text>
         {holders.length > 0 ? (
           <Text className="text-[10px] text-neutral-500">

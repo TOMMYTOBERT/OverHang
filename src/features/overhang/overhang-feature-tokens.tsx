@@ -77,7 +77,12 @@ export function OverhangFeatureTokens({
         </Animated.View>
       ))}
       {small > 0 || showSmall ? (
-        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setShowSmall(!showSmall)}>
+        <Pressable
+          accessibilityLabel={showSmall ? 'Hide small positions' : `Show ${small} more positions under $1`}
+          accessibilityRole="button"
+          hitSlop={8}
+          onPress={() => setShowSmall(!showSmall)}
+        >
           <ShellUiGradientText
             size={14}
             text={showSmall ? 'Hide small' : `Show ${small} more (under $1)`}

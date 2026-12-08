@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import type { ComponentProps, ReactNode } from 'react'
+import { type ComponentProps, type ReactNode, useId } from 'react'
 import { Text, View } from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 
@@ -37,17 +37,18 @@ export function ShellUiBrandMark({
   icon: ComponentProps<typeof Ionicons>['name']
   size?: number
 }) {
+  const id = `brand${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   return (
     <View style={{ height: size, width: size }}>
       <Svg height={size} width={size}>
         <Defs>
-          <LinearGradient id="brand" x1="0" x2="1" y1="0" y2="1">
+          <LinearGradient id={id} x1="0" x2="1" y1="0" y2="1">
             {BRAND_GRADIENT.map((c, i) => (
               <Stop key={c} offset={i / (BRAND_GRADIENT.length - 1)} stopColor={c} />
             ))}
           </LinearGradient>
         </Defs>
-        <Rect fill="url(#brand)" height={size} rx={size * 0.28} width={size} />
+        <Rect fill={`url(#${id})`} height={size} rx={size * 0.28} width={size} />
       </Svg>
       <View className="absolute inset-0 items-center justify-center">
         <Ionicons color="#000000" name={icon} size={size * 0.6} />

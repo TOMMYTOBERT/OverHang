@@ -27,7 +27,9 @@ export function WalletFeatureConnected({
   const sol = balance.data?.value !== undefined ? Number(balance.data.value) / 1e9 : null
   const seeker = isSeekerOwner(useStore($seeker), account.address)
   const [checking, setChecking] = useState(false)
-  const [note, setNote] = useState<{ text: string; error: boolean } | null>(null)
+  // Keyed by address: switching wallets must not leave the last wallet's result on screen.
+  const [noteFor, setNote] = useState<{ address: string; text: string; error: boolean } | null>(null)
+  const note = noteFor?.address === account.address ? noteFor : null
 
   const verify = async () => {
     setChecking(true)
@@ -36,11 +38,12 @@ export function WalletFeatureConnected({
       const r = await verifySeeker(wallet.signIn, account.address)
       if (!r.seeker)
         setNote({
+          address: account.address,
           error: false,
           text: 'No Seeker Genesis Token in this wallet. It lives in the wallet set up on your Seeker.',
         })
     } catch (e) {
-      setNote({ error: true, text: formatError(e) })
+      setNote({ address: account.address, error: true, text: formatError(e) })
     } finally {
       setChecking(false)
     }

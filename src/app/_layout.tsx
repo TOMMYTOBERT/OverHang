@@ -17,8 +17,8 @@ Uniwind.setTheme('dark')
 
 export default function Layout() {
   // The wordmark and label fonts ship with the app; wait for them so nothing flashes in the system font.
-  const [fontsLoaded] = useFonts(FONT_FILES)
-  if (!fontsLoaded) return null
+  const [fontsLoaded, fontError] = useFonts(FONT_FILES)
+  if (!fontsLoaded && !fontError) return null // on error, carry on in the system font
   return (
     <AppProviders>
       <AppTabs />
