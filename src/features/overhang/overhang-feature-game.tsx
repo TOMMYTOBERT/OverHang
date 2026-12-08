@@ -1,6 +1,7 @@
-import { Link, Stack } from 'expo-router'
+import { useAudioPlayer } from 'expo-audio'
 import { Button } from 'heroui-native/button'
-import { useRef, useState } from 'react'
+import { useFocusEffect } from 'expo-router'
+import { useCallback, useRef, useState } from 'react'
 import { Text, View } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import { createMMKV } from 'react-native-mmkv'
@@ -15,7 +16,6 @@ import Animated, {
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 
-import { Section } from './ui/overhang-ui'
 import { vibrate } from './ui/vibrate'
 
 // Dodge the Dump: top holders slam sell candles down, you drag your coin out of the way.
@@ -154,8 +154,37 @@ export function OverhangFeatureGame() {
   const [milestone, setMilestone] = useState(0)
   const [labels, setLabels] = useState<string[]>(Array(POOL).fill(''))
   const [dodged, setDodged] = useState(0)
-  const [phase, setPhase] = useState<'ready' | 'playing' | 'over'>('ready')
+  const [phase, setPhase] = useState<'ready' | 'playing' | 'paused' | 'over'>('ready')
   const [result, setResult] = useState({ score: 0, seconds: 0, killer: '', best: getBest(), record: false })
+
+  // Generated tones (assets/sounds); they mix with whatever music is already playing.
+  const sounds = {
+    close: useAudioPlayer(require('../../../assets/sounds/close.wav')),
+    dodge: useAudioPlayer(require('../../../assets/sounds/dodge.wav')),
+    firework: useAudioPlayer(require('../../../assets/sounds/firework.wav')),
+    hit: useAudioPlayer(require('../../../assets/sounds/hit.wav')),
+  }
+  const play = (name: keyof typeof sounds) => {
+    const p = sounds[name]
+    void p.seekTo(0)
+    p.play()
+  }
+
+  // Tabs stay mounted, so pause when the player leaves the Game tab instead of dying off-screen.
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        if (!playing.get()) return
+        playing.set(false)
+        setPhase('paused')
+      },
+      [playing],
+    ),
+  )
+  const resume = () => {
+    setPhase('playing')
+    playing.set(true)
+  }
 
   const names = useRef<string[]>(Array(POOL).fill(''))
   const label = (i: number, rank: number, reason: number) => {
@@ -165,6 +194,7 @@ export function OverhangFeatureGame() {
 
   const gameOver = (score: number, seconds: number, slot: number) => {
     vibrate(250)
+    play('hit')
     const best = getBest()
     if (score > best) storage.set('best', score)
     setResult({ score, seconds, killer: names.current[slot], best: Math.max(best, score), record: score > best })
@@ -220,6 +250,9 @@ export function OverhangFeatureGame() {
             fws[k].set(withDelay(k * 280, withTiming(1, { duration: 1500 })))
           }
           scheduleOnRN(setMilestone, dodgedNow)
+          scheduleOnRN(play, 'firework')
+        } else {
+          scheduleOnRN(play, 'dodge')
         }
         scheduleOnRN(setDodged, dodgedNow)
         continue
@@ -230,6 +263,7 @@ export function OverhangFeatureGame() {
       if (d.y + d.h < coinY && y + d.h >= coinY && gap > 0 && gap < 18) {
         phewX.set(coinX.value)
         phew.set(withSequence(withTiming(1, { duration: 120 }), withDelay(450, withTiming(0, { duration: 300 }))))
+        scheduleOnRN(play, 'close')
       }
       // Hit: the coin's circle touches the candle body.
       const cx = Math.max(d.x, Math.min(coinX.value, d.x + d.w))
@@ -298,7 +332,6 @@ export function OverhangFeatureGame() {
 
   return (
     <View className="flex-1 bg-black">
-      <Stack.Screen options={{ title: 'Dodge the Dump' }} />
       <View className="flex-row items-center px-5 py-3">
         <View className="flex-1 items-start">
           <Animated.Text className="text-2xl font-bold text-white" style={popping}>
@@ -412,6 +445,8 @@ export function OverhangFeatureGame() {
                     shows where the next one lands.
                   </Text>
                 </>
+              ) : phase === 'paused' ? (
+                <Text className="text-3xl font-bold text-white">Paused</Text>
               ) : (
                 <>
                   <Text className="text-4xl font-bold" style={{ color: result.record ? BRAND : RED }}>
@@ -428,34 +463,13 @@ export function OverhangFeatureGame() {
                   </Text>
                 </>
               )}
-              <Button className="w-48" onPress={start}>
-                <Button.Label>{phase === 'ready' ? 'Play' : 'Again'}</Button.Label>
+              <Button className="w-48" onPress={phase === 'paused' ? resume : start}>
+                <Button.Label>{phase === 'ready' ? 'Play' : phase === 'paused' ? 'Resume' : 'Again'}</Button.Label>
               </Button>
             </View>
           ) : null}
         </Animated.View>
       </GestureDetector>
     </View>
-  )
-}
-
-// Home-screen card that opens the game.
-export function OverhangFeatureGameCard() {
-  const best = getBest()
-  return (
-    <Section
-      right={best ? <Text className="text-xs text-neutral-500">best {best}</Text> : null}
-      title="Dodge the Dump"
-      tone="brand"
-    >
-      <Text className="leading-relaxed" style={{ color: '#D4D4D4' }}>
-        Top holders are dumping on you. How long can you dodge their sell candles?
-      </Text>
-      <Link asChild href="/game">
-        <Button>
-          <Button.Label>Play</Button.Label>
-        </Button>
-      </Link>
-    </Section>
   )
 }

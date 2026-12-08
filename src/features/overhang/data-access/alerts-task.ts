@@ -23,7 +23,14 @@ Notifications.setNotificationHandler({
 })
 
 // Checks every watched token once and posts a notification per alert. Used by the background task and while the app is open.
-export async function runAlertCheck() {
+// Both can fire at once; they share one run so the same sale isn't notified twice.
+let running: Promise<void> | null = null
+export function runAlertCheck() {
+  running ??= checkAll().finally(() => (running = null))
+  return running
+}
+
+async function checkAll() {
   const watches = reloadWatches()
   const next: Watch[] = []
   for (const w of watches) {

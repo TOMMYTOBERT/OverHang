@@ -27,20 +27,6 @@ export default function WalletLayout() {
           title: 'Overhang',
         }}
       />
-      <Stack.Screen
-        name="activity"
-        options={{
-          headerTitle: () => (
-            <ShellUiHeaderTitle
-              foregroundColor={foregroundColor}
-              icon="time-outline"
-              tintColor={tintColor}
-              title="Activity"
-            />
-          ),
-          title: 'Activity',
-        }}
-      />
     </Stack>
   )
 }

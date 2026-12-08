@@ -48,13 +48,12 @@ function AppTabs() {
         }}
       />
       <Tabs.Screen
-        name="tools"
+        name="game"
         options={{
-          href: null,
           tabBarIcon: ({ color, focused, size }) => (
-            <Ionicons color={color as string} name={focused ? 'construct' : 'construct-outline'} size={size} />
+            <Ionicons color={color as string} name={focused ? 'game-controller' : 'game-controller-outline'} size={size} />
           ),
-          title: 'Tools',
+          title: 'Game',
         }}
       />
       <Tabs.Screen

@@ -16,18 +16,35 @@ const ROUTES = [
   [new RegExp(`^/onchain/networks/solana/tokens/multi/${MINT}(,${MINT})*$`), 60],
 ]
 
+// The only query settings the app sends. Anything else is dropped, so junk like ?x=1 can't skip the cache.
+const PARAMS = ['holders', 'include_pnl_details', 'aggregate', 'limit']
+const SAFE_VALUE = /^[a-z0-9]{1,8}$/
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url)
     const route = ROUTES.find(([re]) => re.test(url.pathname))
     if (request.method !== 'GET' || !route) return new Response('not found', { status: 404 })
 
+    const query = new URLSearchParams()
+    for (const k of PARAMS) {
+      const v = url.searchParams.get(k)
+      if (v !== null && SAFE_VALUE.test(v)) query.set(k, v)
+    }
+    const search = query.size ? `?${query}` : ''
+
     const cache = typeof caches !== 'undefined' ? caches.default : null
-    const cacheKey = new Request(url.toString())
+    const cacheKey = new Request(url.origin + url.pathname + search)
     const hit = cache && (await cache.match(cacheKey))
     if (hit) return hit
 
-    const upstream = await fetch(UPSTREAM + url.pathname + url.search, {
+    // Only cache misses spend the CoinGecko key, so only they count toward the per-visitor limit (wrangler.toml).
+    if (env.LIMITER) {
+      const { success } = await env.LIMITER.limit({ key: request.headers.get('cf-connecting-ip') ?? 'unknown' })
+      if (!success) return new Response('slow down', { status: 429 })
+    }
+
+    const upstream = await fetch(UPSTREAM + url.pathname + search, {
       headers: { accept: 'application/json', 'x-cg-pro-api-key': env.CG_KEY },
     })
     const res = new Response(upstream.body, {

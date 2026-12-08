@@ -38,22 +38,9 @@ interface StoredClusterState {
 // Overhang reads and trades real tokens, so it starts on mainnet.
 const DEFAULT_CLUSTER_ID = 'solana:mainnet' as SolanaClusterId
 
+// Mainnet only: Jupiter orders and the bag are real mainnet, so another network would just make signing fail.
+// A devnet choice saved by an older version falls back to mainnet (findFallbackCluster).
 export const DEFAULT_CLUSTERS = [
-  {
-    id: 'solana:devnet' as SolanaClusterId,
-    label: 'Devnet',
-    url: 'https://api.devnet.solana.com',
-  },
-  {
-    id: 'solana:testnet' as SolanaClusterId,
-    label: 'Testnet',
-    url: 'https://api.testnet.solana.com',
-  },
-  {
-    id: 'solana:localnet' as SolanaClusterId,
-    label: 'Localhost',
-    url: '',
-  },
   {
     id: 'solana:mainnet' as SolanaClusterId,
     label: 'Mainnet',
