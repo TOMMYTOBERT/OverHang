@@ -11,6 +11,9 @@ import { useWalletTokens } from './data-access/use-overhang'
 import { Section } from './ui/overhang-ui'
 
 const PARTS = [25, 50, 100] as const
+// Above this, the sale itself moves the pool price so much that you get far less than the token is worth.
+// Slippage (3%) doesn't cover it: that only limits movement between the quote and the trade.
+const HIGH_IMPACT_PCT = 10
 
 // Sell part of your position for SOL via Jupiter, signed in your own wallet. Only shown if you hold the token.
 export function OverhangFeatureSell({ mint, symbol }: { mint: string; symbol: string }) {
@@ -36,6 +39,8 @@ export function OverhangFeatureSell({ mint, symbol }: { mint: string; symbol: st
 
   if (!held) return null
   const sol = quote.data ? Number(quote.data.outAmount) / 1e9 : 0
+  const impact = quote.data ? Number(quote.data.priceImpactPct) * 100 : 0 // Jupiter sends a fraction: 0.05 = 5%
+  const high = impact >= HIGH_IMPACT_PCT
 
   return (
     <Section title="Sell now" tone="brand">
@@ -52,12 +57,31 @@ export function OverhangFeatureSell({ mint, symbol }: { mint: string; symbol: st
       {quote.isError ? <Text className="text-red-500">{formatError(quote.error)}</Text> : null}
       {quote.data ? (
         <Text className="text-white">
-          ≈ {sol.toFixed(4)} SOL · price impact {(Number(quote.data.priceImpactPct) * 100).toFixed(2)}% · max 3%
-          slippage
+          ≈ {sol.toFixed(4)} SOL · price impact{' '}
+          <Text className={high ? 'font-bold text-red-500' : impact >= 2 ? 'text-wall' : 'text-white'}>
+            {impact.toFixed(2)}%
+          </Text>{' '}
+          · max 3% slippage
         </Text>
       ) : null}
-      <Button isDisabled={!quote.data || sell.isPending} onPress={() => sell.mutate()}>
-        <Button.Label>{sell.isPending ? 'Confirm in your wallet…' : `Sell ${part}% for SOL`}</Button.Label>
+      {high ? (
+        <Text className="leading-relaxed text-red-500">
+          High price impact: this sale pushes the price down about {impact.toFixed(0)}%, so you get that much less than
+          your tokens are worth. Try a smaller part.
+        </Text>
+      ) : null}
+      <Button
+        isDisabled={!quote.data || sell.isPending}
+        onPress={() => sell.mutate()}
+        variant={high ? 'danger' : 'primary'}
+      >
+        <Button.Label>
+          {sell.isPending
+            ? 'Confirm in your wallet…'
+            : high
+              ? `Sell ${part}% anyway (−${impact.toFixed(0)}%)`
+              : `Sell ${part}% for SOL`}
+        </Button.Label>
       </Button>
       {sell.isError ? <Text className="text-red-500">{formatError(sell.error)}</Text> : null}
       {sell.data ? (

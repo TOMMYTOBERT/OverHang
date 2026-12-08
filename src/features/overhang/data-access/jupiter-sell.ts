@@ -22,7 +22,7 @@ export interface SellQuote {
 
 export async function quoteSell(mint: string, rawAmount: string): Promise<SellQuote> {
   const r = await fetch(
-    `${JUP}/quote?inputMint=${mint}&outputMint=${SOL_MINT}&amount=${rawAmount}&slippageBps=${SLIPPAGE_BPS}`,
+    `${JUP}/quote?inputMint=${encodeURIComponent(mint)}&outputMint=${SOL_MINT}&amount=${rawAmount}&slippageBps=${SLIPPAGE_BPS}`,
   )
   const j = await r.json()
   if (!r.ok || j.error) throw new Error(j.error ?? `Jupiter quote failed (${r.status})`)

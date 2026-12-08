@@ -3,8 +3,16 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import {
+  chartPrice,
   computeWalls,
+  costBasis,
+  groupTradeMarks,
+  groupWeekly,
   holderMoves,
+  isAddress,
+  mergeTail,
+  pricePrecision,
+  wallBreakEven,
   profitTakers,
   takeProfitTargets,
   verdict,
@@ -106,4 +114,89 @@ test('verdict counts supply breaking even within +50% only', () => {
   assert.deepEqual(verdict(w([band(0, 6), band(25, 5), band(75, 30)])), { level: 'heavy', supplyPct: 11, meter: 0.55 })
   assert.equal(verdict(w([band(25, 4)])).level, 'some')
   assert.equal(verdict(w([band(50, 40)])).level, 'clear')
+})
+
+test('isAddress only lets real Solana addresses through', () => {
+  assert.equal(isAddress('DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263'), true)
+  assert.equal(isAddress('So11111111111111111111111111111111111111112'), true)
+  assert.equal(isAddress('DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263&outputMint=x'), false) // smuggled query
+  assert.equal(isAddress('0OIl' + 'a'.repeat(40)), false) // not base58
+  assert.equal(isAddress('short'), false)
+  assert.equal(isAddress(['DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263']), false) // repeated ?mint= param
+  assert.equal(isAddress(undefined), false)
+})
+
+test('groupWeekly merges days into Monday-to-Sunday weeks', () => {
+  const utc = (d: number) => Date.UTC(2026, 11, d) / 1000 // December 2026; the 7th and 14th are Mondays
+  const day = (d: number) => ({ t: utc(d), o: d, h: d + 0.5, l: d - 0.5, c: d + 0.25, v: 10 })
+  const days = Array.from({ length: 11 }, (_, i) => day(5 + i)) // Sat 5 Dec .. Tue 15 Dec, oldest first
+  assert.deepEqual(groupWeekly(days), [
+    { t: Date.UTC(2026, 10, 30) / 1000, o: 5, h: 6.5, l: 4.5, c: 6.25, v: 20 }, // week of Mon 30 Nov: Sat + Sun only
+    { t: utc(7), o: 7, h: 13.5, l: 6.5, c: 13.25, v: 70 }, // full week
+    { t: utc(14), o: 14, h: 15.5, l: 13.5, c: 15.25, v: 20 }, // this week, still running
+  ])
+  assert.deepEqual(groupWeekly([]), [])
+})
+
+test('chart prices keep about 4 significant digits and count tiny zeros like CoinGecko', () => {
+  const show = (p: number) => chartPrice(p, pricePrecision(p))
+  assert.equal(show(0.000001908), '0.0₅1908')
+  assert.equal(show(0.000151), '0.0₃1510')
+  assert.equal(show(0.0456), '0.04560')
+  assert.equal(show(1.234), '1.234')
+  assert.equal(show(152.3), '152.30')
+  assert.equal(show(98765.4), '98765.40')
+  assert.equal(show(1.5e-13), '0.0₁₂1500')
+  assert.equal(chartPrice(0, 4), '0')
+  assert.equal(pricePrecision(NaN), 2)
+})
+
+test('costBasis lists where real holders bought, split at the current price', () => {
+  const holders = [
+    h(1, 2.0, 5), // bought above today's 1.0: underwater
+    h(2, 0.5, 3), // in profit
+    h(3, 1.0, 2), // exactly at the price counts as in profit (nothing to win back)
+    h(4, null, 9), // no buy price: left out
+    h(5, 3.0, 4, null, 50_000), // a bot: left out
+  ]
+  assert.deepEqual(costBasis(holders, 1.0), [
+    { p: 2.0, pct: 5, under: true },
+    { p: 0.5, pct: 3, under: false },
+    { p: 1.0, pct: 2, under: false },
+  ])
+})
+
+test('wallBreakEven is the supply-weighted break-even of the holders in that wall', () => {
+  const holders = [h(1, 1.1, 6), h(2, 1.2, 2), h(3, 1.4, 5), h(4, 0.5, 9)] // price 1.0: +10%, +20%, +40%, in profit
+  const walls = computeWalls(holders, 1.0)
+  const zero = walls.bands.find((b) => b.fromPct === 0)!
+  assert.equal(wallBreakEven(holders, 1.0, zero).toFixed(3), '1.125') // (1.1*6 + 1.2*2) / 8
+  const quarter = walls.bands.find((b) => b.fromPct === 25)!
+  assert.equal(wallBreakEven(holders, 1.0, quarter).toFixed(3), '1.400')
+  // A band nobody is in (stale data) falls back to its lower edge.
+  assert.equal(wallBreakEven(holders, 1.0, { ...quarter, fromPct: 50 }), 1.5)
+})
+
+test('groupTradeMarks makes one marker per candle and direction', () => {
+  const m = (t: number, p: number, usd: number, sell: boolean, rank: number) => ({ t, p, usd, sell, rank })
+  const groups = groupTradeMarks([
+    m(60, 1.0, 100, true, 5),
+    m(60, 2.0, 300, true, 9), // biggest seller in this candle
+    m(60, 1.5, 50, false, 2), // a buy in the same candle stays separate
+    m(120, 3.0, 10, true, 4),
+  ])
+  assert.deepEqual(groups, [
+    { t: 60, p: 1.75, usd: 400, sell: true, rank: 9, count: 2 }, // (1*100 + 2*300) / 400
+    { t: 60, p: 1.5, usd: 50, sell: false, rank: 2, count: 1 },
+    { t: 120, p: 3.0, usd: 10, sell: true, rank: 4, count: 1 },
+  ])
+  assert.deepEqual(groupTradeMarks([]), [])
+})
+
+test('mergeTail replaces the overlap with the fresh candles', () => {
+  const c = (t: number, close: number) => ({ t, o: 1, h: 2, l: 0.5, c: close, v: 1 })
+  const full = [c(60, 1), c(120, 1), c(180, 1)]
+  // The last candle was still running when the history loaded; the tail has its final close plus a new one.
+  assert.deepEqual(mergeTail(full, [c(180, 2), c(240, 3)]), [c(60, 1), c(120, 1), c(180, 2), c(240, 3)])
+  assert.equal(mergeTail(full, []), full)
 })

@@ -9,3 +9,4 @@ pnpm-lock.yaml
 .agents
 agent
 src/uniwind-types.d.ts
+src/features/overhang/ui/chart/lwc-lib.generated.ts

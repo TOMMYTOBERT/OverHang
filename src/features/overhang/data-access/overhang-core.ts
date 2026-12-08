@@ -27,6 +27,9 @@ export interface Trade {
   price_to_in_usd?: string
 }
 
+// A Solana address (base58, 32-44 characters). Guards anything that comes from outside the app, like a link.
+export const isAddress = (s: unknown): s is string => typeof s === 'string' && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s)
+
 // USD price of `mint` in this trade (the trade's own fill, not the pool's current price).
 export const tradePrice = (t: Trade, mint: string) =>
   Number(t.to_token_address === mint ? t.price_to_in_usd : t.price_from_in_usd)
@@ -92,6 +95,27 @@ export function computeWalls(holders: Holder[], price: number): Walls {
   }
 }
 
+// A wall's break-even price weighted by supply: where the bulk of its selling waits. Falls back to the band's lower
+// edge if no holder matches (data changed between the two calls).
+export function wallBreakEven(holders: Holder[], price: number, band: Band) {
+  const inBand = holders.filter((h) => {
+    const b = buyPrice(h)
+    if (!(b > price) || !isPerson(h)) return false
+    return Math.min(Math.floor(((b / price - 1) * 100) / BAND_STEP) * BAND_STEP, MAX_BAND) === band.fromPct
+  })
+  const pct = inBand.reduce((s, h) => s + Number(h.percentage), 0)
+  if (!(pct > 0)) return price * (1 + band.fromPct / 100)
+  return inBand.reduce((s, h) => s + buyPrice(h) * Number(h.percentage), 0) / pct
+}
+
+// Where each top holder bought, for the chart's cost-basis bars: above the price they're underwater (likely to sell at
+// break-even), at or below it they're in profit. Bots and holders without a buy price are left out, as for walls.
+export function costBasis(holders: Holder[], price: number) {
+  return holders
+    .filter((h) => buyPrice(h) > 0 && isPerson(h))
+    .map((h) => ({ p: buyPrice(h), pct: Number(h.percentage), under: buyPrice(h) > price }))
+}
+
 // Holders sitting on a big gain: the supply most likely to be sold into any rally.
 export function profitTakers(holders: Holder[], minGainPct = 300) {
   const deep = holders.filter((h) => isPerson(h) && Number(h.unrealized_pnl_percentage ?? -Infinity) >= minGainPct)
@@ -140,4 +164,79 @@ export function verdict(walls: Walls) {
   const supplyPct = walls.bands.filter((b) => b.fromPct < VERDICT_RANGE_PCT).reduce((s, b) => s + b.supplyPct, 0)
   const level = supplyPct >= 10 ? 'heavy' : supplyPct >= 4 ? 'some' : 'clear'
   return { level, supplyPct, meter: Math.min(supplyPct / 20, 1) } as const
+}
+
+// One chart candle: unix seconds, open/high/low/close in USD, volume in USD.
+export type Candle = { t: number; o: number; h: number; l: number; c: number; v: number }
+
+const WEEK = 7 * 86_400
+const MONDAY = 4 * 86_400 // 1970-01-05, the first Monday after the Unix epoch
+
+// Merges daily candles (oldest first) into calendar weeks starting Monday 00:00 UTC, like trading charts do.
+export function groupWeekly(days: Candle[]): Candle[] {
+  const out: Candle[] = []
+  for (const d of days) {
+    const t = Math.floor((d.t - MONDAY) / WEEK) * WEEK + MONDAY
+    const w = out[out.length - 1]
+    if (w && w.t === t) {
+      w.h = Math.max(w.h, d.h)
+      w.l = Math.min(w.l, d.l)
+      w.c = d.c
+      w.v += d.v
+    } else out.push({ ...d, t })
+  }
+  return out
+}
+
+// Decimals that show a price with about 4 significant digits (at least 2): 0.000001908 needs 9, 1.234 needs 3.
+export function pricePrecision(p: number) {
+  if (!(p > 0)) return 2
+  return Math.min(Math.max(3 - Math.floor(Math.log10(p)), 2), 18)
+}
+
+const SUB = '₀₁₂₃₄₅₆₇₈₉'
+
+// A chart price with `precision` decimals. Tiny prices count their zeros like CoinGecko: 0.0₅1908 = 0.000001908.
+// The chart page has a copy of this (fmt in chart-html.ts), so the readout and the axis always agree.
+export function chartPrice(p: number, precision: number) {
+  if (!(p > 0)) return '0'
+  const s = p.toFixed(precision)
+  const m = /^0\.(000+)(\d+)$/.exec(s)
+  if (!m) return s
+  return `0.0${[...String(m[1].length)].map((d) => SUB[Number(d)]).join('')}${m[2]}`
+}
+
+export interface TradeMark {
+  t: number // candle the trade falls in
+  p: number // fill price
+  usd: number
+  sell: boolean
+  rank: number // holder rank
+}
+
+// One chart marker per candle and direction: at the dollar-weighted average fill price, named after the biggest
+// trader in it, with how many trades it stands for. Expects marks sorted by candle.
+export function groupTradeMarks(marks: TradeMark[]) {
+  const groups: (TradeMark & { count: number; top: number })[] = []
+  for (const m of marks) {
+    const g = groups.find((x) => x.t === m.t && x.sell === m.sell)
+    if (!g) {
+      groups.push({ ...m, count: 1, top: m.usd })
+      continue
+    }
+    g.p = (g.p * g.usd + m.p * m.usd) / (g.usd + m.usd || 1)
+    g.usd += m.usd
+    g.count++
+    if (m.usd > g.top) {
+      g.top = m.usd
+      g.rank = m.rank
+    }
+  }
+  return groups.map(({ top: _top, ...g }) => g)
+}
+
+// The full history plus a freshly fetched tail (the last few candles): the tail replaces whatever it overlaps.
+export function mergeTail(full: Candle[], tail: Candle[]): Candle[] {
+  if (tail.length === 0) return full
+  return [...full.filter((c) => c.t < tail[0].t), ...tail]
 }

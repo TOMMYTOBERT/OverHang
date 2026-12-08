@@ -10,7 +10,7 @@ import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 
 import { verdict, VERDICT_RANGE_PCT, type Band, type Walls } from './data-access/overhang-core'
-import { TIMEFRAMES, type Timeframe, useOhlcv, useOverhang, useTokenInfos } from './data-access/use-overhang'
+import { INTERVALS, type Interval, useCandles, useOverhang, useTokenInfos } from './data-access/use-overhang'
 import { OverhangFeatureOrder } from './overhang-feature-order'
 import { OverhangFeatureSell } from './overhang-feature-sell'
 import { OverhangFeatureWatch } from './overhang-feature-watch'
@@ -29,7 +29,9 @@ import {
   WalletName,
   Logo,
 } from './ui/overhang-ui'
-import { OverhangUiWallChart } from './ui/overhang-ui-wall-chart'
+import { type ChartHandle, type ChartMode, OverhangUiTradingChart } from './ui/overhang-ui-trading-chart'
+
+const every = (ms: number) => (ms >= 60_000 ? `${ms / 60_000} min` : `${ms / 1000}s`)
 
 function WallRow({ band, max, price, i }: { band: Band; max: number; price: number; i: number }) {
   return (
@@ -87,16 +89,31 @@ function VerdictCard({ walls }: { walls: Walls }) {
 
 export function OverhangFeatureToken({ mint }: { mint: string }) {
   const q = useOverhang(mint)
-  const [tf, setTf] = useState<Timeframe>('1H')
-  const ohlcv = useOhlcv(mint, tf)
+  const [iv, setIv] = useState<Interval>('15m')
+  const [mode, setMode] = useState<ChartMode>('candles')
+  const chart = useCandles(mint, iv)
   const info = useTokenInfos([mint]).data?.get(mint)
   const d = q.data
+  const candles = chart.candles
+  // The price chart needs no holder data, so it also shows for tokens without walls. With no holder data at all,
+  // the chart's latest close stands in for the price.
+  const price = d?.price ?? (q.isError ? (candles[candles.length - 1]?.c ?? 0) : 0)
+  const hasWalls = d?.walls.enoughData ?? false
   const symbol = info?.symbol ?? short(mint)
   const [allHolders, setAllHolders] = useState(false)
   const card = useRef<ComponentRef<typeof View>>(null)
+  const chartView = useRef<ChartHandle>(null)
 
   const share = async () => {
-    const uri = await captureRef(card as never, { format: 'png', quality: 1 })
+    // The chart lives in a WebView, which screenshots can't see: swap in a still picture of it while capturing.
+    await chartView.current?.freeze()
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))) // let the picture paint
+    let uri: string
+    try {
+      uri = await captureRef(card as never, { format: 'png', quality: 1 })
+    } finally {
+      chartView.current?.unfreeze()
+    }
     await Sharing.shareAsync(uri, { dialogTitle: `${symbol} walls`, mimeType: 'image/png' })
   }
 
@@ -114,7 +131,7 @@ export function OverhangFeatureToken({ mint }: { mint: string }) {
               {info?.name ?? mint}
             </Text>
           </View>
-          {d ? <LivePrice price={d.price} /> : null}
+          {price > 0 ? <LivePrice price={price} /> : null}
         </View>
 
         {q.isLoading ? (
@@ -147,44 +164,68 @@ export function OverhangFeatureToken({ mint }: { mint: string }) {
               <View className="gap-2">
                 <Text className="text-xs font-bold uppercase tracking-widest text-neutral-500">No wall data</Text>
                 <Text className="text-base leading-relaxed text-white">
-                  Only {d.walls.pricedHolders} of the top {d.walls.totalHolders} holders have a known buy price, so
-                  there are no walls to draw. Overhang works best on smaller, newer tokens.
+                  Only {d.walls.pricedHolders} of the top {d.walls.totalHolders} holders have a known buy price, so the
+                  chart shows the price without walls. Overhang works best on smaller, newer tokens.
                 </Text>
               </View>
             )}
           </View>
         ) : null}
 
-        {d && d.walls.enoughData ? (
+        {price > 0 && (d || candles.length > 1) ? (
           <Section
             right={
-              <View className="flex-row gap-1.5">
-                {(Object.keys(TIMEFRAMES) as Timeframe[]).map((k) => (
+              <View className="flex-row rounded-full bg-neutral-900" style={{ padding: 2 }}>
+                {(['candles', 'line'] as const).map((m) => (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityState={{ selected: k === tf }}
-                    className={`items-center rounded-full ${k === tf ? 'bg-brand' : 'bg-neutral-900'}`}
-                    style={{ minWidth: 42, paddingVertical: 6, paddingHorizontal: 10 }}
-                    hitSlop={6}
-                    key={k}
-                    onPress={() => setTf(k)}
+                    accessibilityState={{ selected: m === mode }}
+                    className={`rounded-full ${m === mode ? 'bg-neutral-700' : ''}`}
+                    style={{ paddingVertical: 5, paddingHorizontal: 12 }}
+                    hitSlop={4}
+                    key={m}
+                    onPress={() => setMode(m)}
                   >
-                    <Text className={`text-xs font-bold ${k === tf ? 'text-black' : 'text-neutral-500'}`}>{k}</Text>
+                    <Text className={`text-xs font-semibold ${m === mode ? 'text-white' : 'text-neutral-500'}`}>
+                      {m === 'candles' ? 'Candles' : 'Line'}
+                    </Text>
                   </Pressable>
                 ))}
               </View>
             }
-            title="Live price & walls"
+            title={hasWalls ? 'Live price & walls' : 'Live price'}
             tone="brand"
           >
-            <OverhangUiWallChart
-              bands={d.walls.bands}
-              candles={ohlcv.data ?? []}
-              live={`${tf} · updates every ${TIMEFRAMES[tf].refresh / 1000}s`}
+            <View className="flex-row gap-1">
+              {(Object.keys(INTERVALS) as Interval[]).map((k) => (
+                <Pressable
+                  accessibilityLabel={`${k} candles`}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: k === iv }}
+                  className={`flex-1 items-center rounded-full ${k === iv ? 'bg-brand' : 'bg-neutral-900'}`}
+                  style={{ paddingVertical: 7 }}
+                  hitSlop={4}
+                  key={k}
+                  onPress={() => setIv(k)}
+                >
+                  <Text className={`text-xs font-bold ${k === iv ? 'text-black' : 'text-neutral-500'}`}>{k}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <OverhangUiTradingChart
+              bands={hasWalls && d ? d.walls.bands : []}
+              candles={candles}
+              hasWalls={hasWalls}
+              history={chart.history}
+              holders={d?.holders ?? []}
+              intervalKey={`${mint}:${iv}`}
+              live={`${iv} candles · updates every ${every(INTERVALS[iv].refresh)}`}
               mint={mint}
-              moves={d.moves}
-              holders={d.holders}
-              price={d.price}
+              mode={mode}
+              moves={d?.moves ?? []}
+              price={price}
+              ref={chartView}
+              tail={chart.tail}
             />
           </Section>
         ) : null}

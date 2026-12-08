@@ -5,6 +5,6 @@ const expoConfig = require('eslint-config-expo/flat')
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['dist/*'],
+    ignores: ['dist/*', 'src/features/overhang/ui/chart/lwc-lib.generated.ts'],
   },
 ])

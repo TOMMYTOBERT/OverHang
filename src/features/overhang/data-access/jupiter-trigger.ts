@@ -69,7 +69,8 @@ export interface TriggerOrder {
 }
 
 export async function openOrders(owner: string, mint: string) {
-  const j = await jup<{ orders: TriggerOrder[] }>(`getTriggerOrders?user=${owner}&orderStatus=active&inputMint=${mint}`)
+  const q = new URLSearchParams({ user: owner, orderStatus: 'active', inputMint: mint })
+  const j = await jup<{ orders: TriggerOrder[] }>(`getTriggerOrders?${q}`)
   return j.orders
 }
 

@@ -284,6 +284,7 @@ export function OverhangFeatureGame() {
           ),
         )
         scheduleOnRN(gameOver, dodgedNow, Math.floor(t), i)
+        break // two candles landing in the same frame must not end the game twice
       }
     }
     drops.set(list)

@@ -1,7 +1,9 @@
 import { type PropsWithChildren, type ReactNode, useEffect, useRef, useState } from 'react'
 import type { Address } from '@solana/kit'
+import { Stack } from 'expo-router'
 import { Image, Text, View } from 'react-native'
 
+import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import { useGetPrimarySkrDomain } from '@/features/wallet/data-access/use-get-primary-skr-domain'
 import Animated, {
   interpolateColor,
@@ -152,5 +154,15 @@ export function WalletName({
     <Text className={className} numberOfLines={1}>
       {label || skr || short(address)}
     </Text>
+  )
+}
+
+// Shown when a link into the app (overhang://token/… or …/holder/…) doesn't carry a real Solana address.
+export function OverhangUiBadLink() {
+  return (
+    <ShellUiPage>
+      <Stack.Screen options={{ title: 'Invalid link' }} />
+      <Text className="pt-4 text-neutral-500">This link doesn&apos;t point to a valid Solana address.</Text>
+    </ShellUiPage>
   )
 }

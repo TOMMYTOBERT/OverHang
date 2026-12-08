@@ -3,7 +3,17 @@ import { useQuery } from '@tanstack/react-query'
 
 import { mainnetRpc } from '@/features/wallet/data-access/mainnet-rpc'
 
-import { computeWalls, holderMoves, profitTakers, takeProfitTargets, type Holder, type Trade } from './overhang-core'
+import {
+  computeWalls,
+  groupWeekly,
+  holderMoves,
+  mergeTail,
+  profitTakers,
+  takeProfitTargets,
+  type Candle,
+  type Holder,
+  type Trade,
+} from './overhang-core'
 
 // The proxy holds the CoinGecko key (see proxy/worker.js). Set EXPO_PUBLIC_API_URL to the Worker URL.
 const API = process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.2.2:8787'
@@ -95,29 +105,61 @@ export function useOverhang(mint: string) {
   })
 }
 
-export type Candle = { t: number; o: number; h: number; l: number; c: number }
+export type { Candle }
 
-// Chart windows. CoinGecko only allows minute 1/5/15 and hour 1/4/12 aggregates.
-export const TIMEFRAMES = {
-  '1H': { path: 'minute?aggregate=1&limit=60', refresh: 20_000 },
-  '1D': { path: 'minute?aggregate=15&limit=96', refresh: 20_000 },
-  '1W': { path: 'hour?aggregate=4&limit=42', refresh: 60_000 },
+// Candle intervals, as on a trading app. CoinGecko only allows minute 1/5/15, hour 1/4/12 and day 1 aggregates, so
+// weekly candles are built from days.
+export const INTERVALS = {
+  '1m': { path: 'minute?aggregate=1', refresh: 20_000, weekly: false },
+  '5m': { path: 'minute?aggregate=5', refresh: 20_000, weekly: false },
+  '15m': { path: 'minute?aggregate=15', refresh: 30_000, weekly: false },
+  '1h': { path: 'hour?aggregate=1', refresh: 60_000, weekly: false },
+  '4h': { path: 'hour?aggregate=4', refresh: 120_000, weekly: false },
+  '1D': { path: 'day?aggregate=1', refresh: 300_000, weekly: false },
+  '1W': { path: 'day?aggregate=1', refresh: 300_000, weekly: true },
 } as const
-export type Timeframe = keyof typeof TIMEFRAMES
+export type Interval = keyof typeof INTERVALS
 
-// Price of the token's most liquid pool, oldest first, refreshed while the screen is open.
-export function useOhlcv(mint: string, tf: Timeframe) {
-  return useQuery({
-    queryKey: ['ohlcv', mint, tf],
-    queryFn: async () => {
-      const r = await api<{ data: { attributes: { ohlcv_list: number[][] } } }>(
-        `/onchain/networks/solana/tokens/${mint}/ohlcv/${TIMEFRAMES[tf].path}`,
-      )
-      return r.data.attributes.ohlcv_list.map(([t, o, h, l, c]): Candle => ({ t, o, h, l, c })).reverse()
-    },
-    refetchInterval: TIMEFRAMES[tf].refresh,
-    placeholderData: (prev) => prev, // keep the old line on screen while a new timeframe loads
+// CoinGecko's maximum per call: about 16 hours of 1m candles, 10 days of 15m candles, 2.7 years of days.
+const HISTORY = 1000
+const TAIL = 3
+
+// Candles of the token's most liquid pool, oldest first.
+async function fetchCandles(mint: string, iv: Interval, limit: number) {
+  const r = await api<{ data: { attributes: { ohlcv_list: number[][] } } }>(
+    `/onchain/networks/solana/tokens/${mint}/ohlcv/${INTERVALS[iv].path}&limit=${limit}`,
+  )
+  const candles = r.data.attributes.ohlcv_list
+    .map(([t, o, h, l, c, v]): Candle => ({ t, o, h, l, c, v }))
+    .filter((c) => c.o > 0 && c.h > 0 && c.l > 0 && c.c > 0) // a zero price is bad data, not a real trade
+    .reverse()
+  return INTERVALS[iv].weekly ? groupWeekly(candles) : candles
+}
+
+// The chart's candles: the full history once, then only the newest few on a timer, so a token screen left open costs
+// a few KB a minute. Weekly candles are built from seven days, so they reload whole instead.
+export function useCandles(mint: string, iv: Interval) {
+  const { refresh, weekly } = INTERVALS[iv]
+  const history = useQuery({
+    queryKey: ['candles', mint, iv],
+    queryFn: () => fetchCandles(mint, iv, HISTORY),
+    staleTime: weekly ? refresh : 10 * 60_000,
+    refetchInterval: weekly ? refresh : false,
   })
+  const tail = useQuery({
+    queryKey: ['candles-tail', mint, iv],
+    queryFn: () => fetchCandles(mint, iv, TAIL),
+    enabled: !weekly && history.isSuccess,
+    refetchInterval: refresh,
+  })
+  const tailData = weekly ? undefined : tail.data
+  return {
+    history: history.data,
+    tail: tailData,
+    candles: history.data ? mergeTail(history.data, tailData ?? []) : [],
+    isLoading: history.isLoading,
+    isError: history.isError,
+  }
 }
 
 export interface TokenInfo {
