@@ -4,7 +4,7 @@ import { useTheme } from '@/features/shell/data-access/use-theme'
 import { ShellUiHeaderTitle } from '@/features/shell/ui/shell-ui-page-header'
 
 export default function WalletLayout() {
-  const { foregroundColor, navigationHeaderOptions, tintColor } = useTheme()
+  const { navigationHeaderOptions } = useTheme()
 
   return (
     <Stack
@@ -16,14 +16,7 @@ export default function WalletLayout() {
       <Stack.Screen
         name="index"
         options={{
-          headerTitle: () => (
-            <ShellUiHeaderTitle
-              foregroundColor={foregroundColor}
-              icon="layers-outline"
-              tintColor={tintColor}
-              title="Overhang"
-            />
-          ),
+          headerTitle: () => <ShellUiHeaderTitle icon="layers" title="Overhang" />,
           title: 'Overhang',
         }}
       />

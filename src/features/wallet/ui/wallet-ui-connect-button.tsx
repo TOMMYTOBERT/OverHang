@@ -1,6 +1,7 @@
-import { Button, type ButtonRootProps } from 'heroui-native/button'
 import { useToast } from 'heroui-native/toast'
 import type { PropsWithChildren } from 'react'
+
+import { ShellUiGradientButton } from '@/features/shell/ui/shell-ui-gradient'
 
 const WALLET_CONNECT_TOAST_ID = 'wallet-connect-error'
 
@@ -36,11 +37,11 @@ function isWalletConnectionCanceled(error: unknown) {
   )
 }
 
+// The main call to action: the brand-gradient pill with the black arrow circle from solana.com's main button.
 export function WalletUiConnectButton({
   children = 'Connect Wallet',
   connect,
-  size,
-}: PropsWithChildren<{ connect: () => Promise<unknown>; size?: ButtonRootProps['size'] }>) {
+}: PropsWithChildren<{ connect: () => Promise<unknown> }>) {
   const { toast } = useToast()
 
   async function handleConnect() {
@@ -69,8 +70,11 @@ export function WalletUiConnectButton({
   }
 
   return (
-    <Button size={size} onPress={() => void handleConnect()}>
-      {children}
-    </Button>
+    <ShellUiGradientButton
+      arrow
+      height={56}
+      label={typeof children === 'string' ? children : 'Connect wallet'}
+      onPress={() => void handleConnect()}
+    />
   )
 }

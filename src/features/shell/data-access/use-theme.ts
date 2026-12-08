@@ -1,6 +1,15 @@
 import * as SystemUI from 'expo-system-ui'
-import { useEffect } from 'react'
+import { createElement, type ReactElement, useEffect } from 'react'
+import { View } from 'react-native'
 import { Uniwind, useUniwind } from 'uniwind'
+
+import { FONT, HAIRLINE } from '../ui/fonts'
+
+// Header background: plain black with a 1px hairline underneath, as on solana.com and solanamobile.com.
+const headerBackground = () =>
+  createElement(View, {
+    style: { backgroundColor: BG_DARK, borderBottomColor: HAIRLINE, borderBottomWidth: 1, flex: 1 },
+  })
 
 export type Theme = 'dark' | 'light' | 'system'
 export type ThemeOption = { label: string; name: Theme }
@@ -29,11 +38,12 @@ export interface UseThemeResult {
   isLight: boolean
   mutedColor: string
   navigationHeaderOptions: {
+    headerBackground: () => ReactElement
     headerShadowVisible: false
     headerStyle: { backgroundColor: string }
     headerTitleAlign: 'left'
     headerTintColor: string
-    headerTitleStyle: { color: string }
+    headerTitleStyle: { color: string; fontFamily: string; fontSize: number }
   }
   theme: 'dark' | 'light'
   themes: ThemeOption[]
@@ -66,11 +76,13 @@ export function useTheme(): UseThemeResult {
     isLight,
     mutedColor,
     navigationHeaderOptions: {
+      headerBackground,
       headerShadowVisible: false,
       headerStyle: { backgroundColor },
       headerTitleAlign: 'left',
       headerTintColor: ACTIVE_TINT,
-      headerTitleStyle: { color: foregroundColor },
+      // Inner screens (a token, a holder) title in the same wide face as the wordmark.
+      headerTitleStyle: { color: foregroundColor, fontFamily: FONT.display, fontSize: 16 },
     },
     theme,
     themes,

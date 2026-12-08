@@ -53,7 +53,7 @@ export function Section({
     <View className="gap-4 rounded-3xl p-5" style={{ backgroundColor: PANEL_BG }}>
       <View className="flex-row items-center" style={{ gap: 10 }}>
         <View className="h-2 w-2 rounded-full" style={{ backgroundColor: TONES[tone] }} />
-        <Text className="flex-1 text-xs font-semibold uppercase tracking-widest text-neutral-400">{title}</Text>
+        <Text className="flex-1 text-xs font-label uppercase tracking-widest text-neutral-400">{title}</Text>
         {right}
       </View>
       {children}

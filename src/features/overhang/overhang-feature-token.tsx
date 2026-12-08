@@ -73,7 +73,7 @@ function VerdictCard({ walls }: { walls: Walls }) {
   const bar = useAnimatedStyle(() => ({ width: `${Math.max(fill.value * 100, 2)}%` }))
   return (
     <Animated.View className="gap-3" entering={FadeInDown.duration(400)}>
-      <Text className="text-xs font-bold uppercase tracking-widest" style={{ color: look.bar }}>
+      <Text className="text-xs font-label uppercase tracking-widest" style={{ color: look.bar }}>
         {look.title}
       </Text>
       <Text className="text-xl font-semibold leading-snug text-neutral-400">
@@ -162,7 +162,7 @@ export function OverhangFeatureToken({ mint }: { mint: string }) {
             ) : (
               // Big, old tokens: top holders are exchanges and treasuries with no buy price, so there is nothing to draw.
               <View className="gap-2">
-                <Text className="text-xs font-bold uppercase tracking-widest text-neutral-500">No wall data</Text>
+                <Text className="text-xs font-label uppercase tracking-widest text-neutral-500">No wall data</Text>
                 <Text className="text-base leading-relaxed text-white">
                   Only {d.walls.pricedHolders} of the top {d.walls.totalHolders} holders have a known buy price, so the
                   chart shows the price without walls. Overhang works best on smaller, newer tokens.
@@ -180,13 +180,13 @@ export function OverhangFeatureToken({ mint }: { mint: string }) {
                   <Pressable
                     accessibilityRole="button"
                     accessibilityState={{ selected: m === mode }}
-                    className={`rounded-full ${m === mode ? 'bg-neutral-700' : ''}`}
+                    className={`rounded-full ${m === mode ? 'bg-white' : ''}`}
                     style={{ paddingVertical: 5, paddingHorizontal: 12 }}
                     hitSlop={4}
                     key={m}
                     onPress={() => setMode(m)}
                   >
-                    <Text className={`text-xs font-semibold ${m === mode ? 'text-white' : 'text-neutral-500'}`}>
+                    <Text className={`font-label text-xs uppercase ${m === mode ? 'text-black' : 'text-neutral-500'}`}>
                       {m === 'candles' ? 'Candles' : 'Line'}
                     </Text>
                   </Pressable>
@@ -202,13 +202,13 @@ export function OverhangFeatureToken({ mint }: { mint: string }) {
                   accessibilityLabel={`${k} candles`}
                   accessibilityRole="button"
                   accessibilityState={{ selected: k === iv }}
-                  className={`flex-1 items-center rounded-full ${k === iv ? 'bg-brand' : 'bg-neutral-900'}`}
+                  className={`flex-1 items-center rounded-full ${k === iv ? 'bg-white' : 'bg-neutral-900'}`}
                   style={{ paddingVertical: 7 }}
                   hitSlop={4}
                   key={k}
                   onPress={() => setIv(k)}
                 >
-                  <Text className={`text-xs font-bold ${k === iv ? 'text-black' : 'text-neutral-500'}`}>{k}</Text>
+                  <Text className={`font-label text-xs ${k === iv ? 'text-black' : 'text-neutral-500'}`}>{k}</Text>
                 </Pressable>
               ))}
             </View>

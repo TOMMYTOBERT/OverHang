@@ -39,7 +39,7 @@ export function OverhangFeatureWatch({
       </Text>
       {targets.length > 0 ? (
         <View className="gap-2">
-          <Text className="text-xs font-semibold uppercase tracking-widest text-neutral-500">Take-profit alert</Text>
+          <Text className="text-xs font-label uppercase tracking-widest text-neutral-500">Take-profit alert</Text>
           {targets.map((t) => {
             const on = watch?.targetPrice === t.price
             return (

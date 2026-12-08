@@ -4,7 +4,7 @@ import { useTheme } from '@/features/shell/data-access/use-theme'
 import { ShellUiHeaderTitle } from '@/features/shell/ui/shell-ui-page-header'
 
 export default function SettingsLayout() {
-  const { foregroundColor, navigationHeaderOptions, tintColor } = useTheme()
+  const { navigationHeaderOptions } = useTheme()
 
   return (
     <Stack
@@ -16,14 +16,7 @@ export default function SettingsLayout() {
       <Stack.Screen
         name="index"
         options={{
-          headerTitle: () => (
-            <ShellUiHeaderTitle
-              foregroundColor={foregroundColor}
-              icon="settings-outline"
-              tintColor={tintColor}
-              title="Settings"
-            />
-          ),
+          headerTitle: () => <ShellUiHeaderTitle icon="settings" title="Settings" />,
           title: 'Settings',
         }}
       />

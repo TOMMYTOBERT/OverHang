@@ -42,7 +42,7 @@ export function OverhangFeatureHolder({ mint, address }: { mint: string; address
     <ShellUiPage contentClassName="gap-4">
       <Stack.Screen options={{ title: `${symbol} holder #${h.rank}` }} />
       <View className="gap-1 pt-2">
-        <Text className="text-xs font-semibold uppercase tracking-widest text-neutral-500">
+        <Text className="text-xs font-label uppercase tracking-widest text-neutral-500">
           #{h.rank} holder of {symbol}
         </Text>
         <WalletName address={h.address} className="text-2xl font-bold text-white" label={h.label} />

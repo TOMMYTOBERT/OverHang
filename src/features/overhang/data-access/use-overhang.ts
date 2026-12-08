@@ -16,7 +16,7 @@ import {
 } from './overhang-core'
 
 // The proxy holds the CoinGecko key (see proxy/worker.js). Set EXPO_PUBLIC_API_URL to the Worker URL.
-const API = process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.2.2:8787'
+export const API = process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.2.2:8787'
 const TOKEN_PROGRAMS = [
   'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',
   'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb',

@@ -8,6 +8,8 @@ import Animated, { FadeInDown } from 'react-native-reanimated'
 import { formatError } from '@/features/wallet/util/format-error'
 
 import { useTokenInfos, useWalletTokens } from './data-access/use-overhang'
+import { ShellUiGradientText } from '@/features/shell/ui/shell-ui-gradient'
+
 import { fmtUsd, Logo, Section, WalletName } from './ui/overhang-ui'
 
 // A bag: every token in a wallet that CoinGecko can price, biggest position first.
@@ -76,9 +78,11 @@ export function OverhangFeatureTokens({
       ))}
       {small > 0 || showSmall ? (
         <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setShowSmall(!showSmall)}>
-          <Text className="text-sm font-semibold text-brand">
-            {showSmall ? 'Hide small' : `Show ${small} more (under $1)`}
-          </Text>
+          <ShellUiGradientText
+            size={14}
+            text={showSmall ? 'Hide small' : `Show ${small} more (under $1)`}
+            weight="600"
+          />
         </Pressable>
       ) : null}
       {tokens.isSuccess ? (

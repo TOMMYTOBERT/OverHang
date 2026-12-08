@@ -1,5 +1,5 @@
+import { useStore } from '@nanostores/react'
 import { useAudioPlayer } from 'expo-audio'
-import { Button } from 'heroui-native/button'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useRef, useState } from 'react'
 import { Text, View } from 'react-native'
@@ -16,6 +16,11 @@ import Animated, {
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 
+import { BRAND_GRADIENT } from '@/features/shell/ui/fonts'
+import { ShellUiGradientBadge, ShellUiGradientButton, ShellUiGradientText } from '@/features/shell/ui/shell-ui-gradient'
+
+import { $seeker, anySeekerOwner } from './data-access/seeker'
+import { OverhangUiSolCoin, SOL_GREEN, SOL_PURPLE } from './ui/overhang-ui-sol-coin'
 import { vibrate } from './ui/vibrate'
 
 // Dodge the Dump: top holders slam sell candles down, you drag your coin out of the way.
@@ -37,6 +42,19 @@ const REASONS = [
   'had a bad dream',
   'misclicked',
   'is going to Dubai',
+  // Solana memes
+  'aped a pump.fun coin',
+  'is buying a Seeker',
+  'bridged to ETH (why?)',
+  'says SOL is a database',
+  'got sandwiched',
+  'waits for Firedancer',
+  'needs SOL for fees',
+  'said gm and sold',
+  'rotated to a dog coin',
+  'lost the seed phrase',
+  "'s validator went down",
+  'is farming airdrops',
 ]
 
 interface Drop {
@@ -92,7 +110,7 @@ function DropView({
         style={{
           position: 'absolute',
           top: -34,
-          width: 180,
+          width: 240,
           textAlign: 'center',
           color: '#FCA5A5',
           fontSize: 12,
@@ -136,6 +154,8 @@ const SPARKS = Array.from({ length: 24 }, (_, i) => (i / 24) * Math.PI * 2)
 const SPARK_COLORS = ['#F97316', '#FACC15', '#22C55E', '#FFFFFF']
 
 export function OverhangFeatureGame() {
+  // Verified Seeker owners play with the Seeker-edition coin.
+  const seekerEdition = anySeekerOwner(useStore($seeker))
   const size = useSharedValue({ w: 0, h: 0 })
   const coinX = useSharedValue(0)
   const drops = useSharedValue<Drop[]>(Array.from({ length: POOL }, empty))
@@ -371,18 +391,21 @@ export function OverhangFeatureGame() {
                 position: 'absolute',
                 width: COIN,
                 height: COIN,
-                borderRadius: COIN / 2,
-                backgroundColor: BRAND,
-                alignItems: 'center',
-                justifyContent: 'center',
               },
               coin,
             ]}
           >
-            <Text style={{ color: '#000', fontWeight: '800', fontSize: 16 }}>$</Text>
+            <OverhangUiSolCoin colors={seekerEdition ? BRAND_GRADIENT : undefined} size={COIN} />
           </Animated.View>
-          {SHARDS.map((a) => (
-            <Shard angle={a} at={boomAt} boom={boom} key={a} />
+          {/* The coin shatters into Solana purple and green. */}
+          {SHARDS.map((a, i) => (
+            <Shard
+              angle={a}
+              at={boomAt}
+              boom={boom}
+              color={seekerEdition ? BRAND_GRADIENT[i % BRAND_GRADIENT.length] : i % 2 ? SOL_GREEN : SOL_PURPLE}
+              key={a}
+            />
           ))}
           {fws.map((f, n) =>
             SPARKS.map((a, k) => (
@@ -440,7 +463,8 @@ export function OverhangFeatureGame() {
             >
               {phase === 'ready' ? (
                 <>
-                  <Text className="text-3xl font-bold text-white">Dodge the Dump</Text>
+                  <ShellUiGradientText align="center" size={30} text="Dodge the Dump" />
+                  {seekerEdition ? <ShellUiGradientBadge label="Seeker edition coin" /> : null}
                   <Text className="text-center leading-relaxed" style={{ color: '#D4D4D4' }}>
                     Top holders are selling. Drag your coin left and right to dodge their sell candles. A red stripe
                     shows where the next one lands.
@@ -450,23 +474,27 @@ export function OverhangFeatureGame() {
                 <Text className="text-3xl font-bold text-white">Paused</Text>
               ) : (
                 <>
-                  <Text className="text-4xl font-bold" style={{ color: result.record ? BRAND : RED }}>
-                    {result.record ? 'New record!' : 'REKT'}
-                  </Text>
+                  {result.record ? (
+                    <ShellUiGradientText align="center" size={36} text="New record!" />
+                  ) : (
+                    <Text className="text-4xl font-bold" style={{ color: RED }}>
+                      REKT
+                    </Text>
+                  )}
                   <Text className="text-center text-lg text-white">
                     {result.score} dumps dodged in {result.seconds}s
                   </Text>
-                  <Text className="text-center text-2xl font-bold" style={{ color: BRAND }}>
-                    {verdict(result.score)}
-                  </Text>
+                  <ShellUiGradientText align="center" size={24} text={verdict(result.score)} />
                   <Text className="text-center" style={{ color: '#A3A3A3' }}>
                     Taken out by: {result.killer || 'a whale'}
                   </Text>
                 </>
               )}
-              <Button className="w-48" onPress={phase === 'paused' ? resume : start}>
-                <Button.Label>{phase === 'ready' ? 'Play' : phase === 'paused' ? 'Resume' : 'Again'}</Button.Label>
-              </Button>
+              <ShellUiGradientButton
+                label={phase === 'ready' ? 'Play' : phase === 'paused' ? 'Resume' : 'Again'}
+                onPress={phase === 'paused' ? resume : start}
+                width={200}
+              />
             </View>
           ) : null}
         </Animated.View>

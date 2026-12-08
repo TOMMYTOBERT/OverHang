@@ -10,6 +10,10 @@
   /* Natural palette: one orange for actions and walls, red/green only for sells/buys. */
   --color-brand: #f97316;
   --color-wall: #f97316;
+  /* Small uppercase labels in mono and a wide display face, as on solana.com and solanamobile.com.
+     Geist Mono and Unbounded are free stand-ins for their commercial fonts (loaded in app/_layout.tsx). */
+  --font-label: GeistMono_500Medium;
+  --font-display: Unbounded_600SemiBold;
 }
 
 @layer theme {

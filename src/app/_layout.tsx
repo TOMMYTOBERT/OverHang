@@ -7,12 +7,18 @@ import { AppProviders } from '@/features/core/data-access/app-providers'
 import '@/features/overhang/data-access/alerts-task'
 import { useAlerts } from '@/features/overhang/data-access/use-alerts'
 import { useTheme } from '@/features/shell/data-access/use-theme'
+import { FONT_FILES } from '@/features/shell/ui/fonts'
+import { ShellUiTabBar } from '@/features/shell/ui/shell-ui-tab-bar'
+import { useFonts } from 'expo-font'
 import { Uniwind } from 'uniwind'
 
 // Overhang is designed dark-only (black terminal look).
 Uniwind.setTheme('dark')
 
 export default function Layout() {
+  // The wordmark and label fonts ship with the app; wait for them so nothing flashes in the system font.
+  const [fontsLoaded] = useFonts(FONT_FILES)
+  if (!fontsLoaded) return null
   return (
     <AppProviders>
       <AppTabs />
@@ -21,22 +27,13 @@ export default function Layout() {
 }
 
 function AppTabs() {
-  const { backgroundColor, isDark, mutedColor, tintColor } = useTheme()
+  const { backgroundColor } = useTheme()
   useAlerts()
 
   return (
     <Tabs
-      screenOptions={{
-        headerShown: false,
-        sceneStyle: { backgroundColor },
-        tabBarActiveTintColor: tintColor,
-        tabBarHideOnKeyboard: true,
-        tabBarInactiveTintColor: mutedColor,
-        tabBarStyle: {
-          backgroundColor,
-          borderTopColor: isDark ? '#1A1A1A' : '#E5E7EB',
-        },
-      }}
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor } }}
+      tabBar={(props) => <ShellUiTabBar {...props} />}
     >
       <Tabs.Screen
         name="(wallet)"
@@ -51,7 +48,11 @@ function AppTabs() {
         name="game"
         options={{
           tabBarIcon: ({ color, focused, size }) => (
-            <Ionicons color={color as string} name={focused ? 'game-controller' : 'game-controller-outline'} size={size} />
+            <Ionicons
+              color={color as string}
+              name={focused ? 'game-controller' : 'game-controller-outline'}
+              size={size}
+            />
           ),
           title: 'Game',
         }}

@@ -122,7 +122,7 @@ export function OverhangFeatureOrder({
 
       {orders.data && orders.data.length > 0 ? (
         <View className="gap-2 pt-2">
-          <Text className="text-xs font-semibold uppercase tracking-widest text-neutral-500">Your open orders</Text>
+          <Text className="text-xs font-label uppercase tracking-widest text-neutral-500">Your open orders</Text>
           {orders.data.map((o) => {
             const at = solUsd ? (Number(o.takingAmount) * solUsd) / Number(o.makingAmount) : null
             return (

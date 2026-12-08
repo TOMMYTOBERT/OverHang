@@ -5,6 +5,8 @@ import { Pressable, Text, View } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 import Svg, { Polyline } from 'react-native-svg'
 
+import { ShellUiFocusRing } from '@/features/shell/ui/shell-ui-gradient'
+
 import { useSparkline, useTokenInfos, useTrendingTokens, useWallSignal } from './data-access/use-overhang'
 import { Section, Logo } from './ui/overhang-ui'
 
@@ -45,6 +47,7 @@ export function OverhangFeatureDiscover() {
   const rows = trending.data?.slice(0, ROWS) ?? []
   const infos = useTokenInfos(rows.map((t) => t.mint)).data
   const [lookup, setLookup] = useState('')
+  const [focused, setFocused] = useState(false)
   const mint = lookup.trim()
 
   return (
@@ -77,13 +80,18 @@ export function OverhangFeatureDiscover() {
         )
       })}
       <View className="gap-2 pt-2">
-        <Input
-          autoCapitalize="none"
-          autoCorrect={false}
-          onChangeText={setLookup}
-          placeholder="Or paste any token address"
-          value={lookup}
-        />
+        <ShellUiFocusRing focused={focused}>
+          <Input
+            className="android:focus:border-transparent"
+            onBlur={() => setFocused(false)}
+            onFocus={() => setFocused(true)}
+            autoCapitalize="none"
+            autoCorrect={false}
+            onChangeText={setLookup}
+            placeholder="Or paste any token address"
+            value={lookup}
+          />
+        </ShellUiFocusRing>
         {MINT_RE.test(mint) ? (
           <Link className="font-semibold text-brand" href={{ pathname: '/token/[mint]', params: { mint } }}>
             Open {mint.slice(0, 6)}… →

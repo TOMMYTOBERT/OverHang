@@ -2,6 +2,7 @@ import Constants from 'expo-constants'
 import { Text, View } from 'react-native'
 
 import { Section } from '@/features/overhang/ui/overhang-ui'
+import { ShellUiGradientText } from '@/features/shell/ui/shell-ui-gradient'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import packageJson from '../../../package.json'
 
@@ -23,6 +24,10 @@ const STEPS = [
     'Sell before the wall',
     'Place a limit sell just under a wall with Jupiter. You sign it in your own wallet; Overhang never holds your funds.',
   ],
+  [
+    'Seeker perks',
+    'On a Seeker? Tap Verify Seeker next to your wallet and sign once: you get the SEEKER badge and the Seeker-edition coin in the game.',
+  ],
 ] as const
 
 export function SettingsFeatureEntry() {
@@ -35,7 +40,9 @@ export function SettingsFeatureEntry() {
         <Section title="How Overhang works">
           {STEPS.map(([title, body], i) => (
             <View className="flex-row gap-3" key={title}>
-              <Text className="w-5 font-bold text-brand">{i + 1}</Text>
+              <View style={{ width: 20 }}>
+                <ShellUiGradientText size={16} text={String(i + 1)} />
+              </View>
               <View className="flex-1 gap-1">
                 <Text className="font-semibold text-white">{title}</Text>
                 <Text className="text-sm leading-relaxed text-neutral-400">{body}</Text>

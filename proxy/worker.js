@@ -2,6 +2,11 @@
 // Only forwards the onchain Solana paths the app uses, and caches responses briefly to save rate limit.
 // Deploy: paste into a Worker, add secret CG_KEY. The app calls https://<worker>/onchain/...
 
+import { handleSeeker } from './seeker.js'
+
+// The Durable Object class must be exported from the main module.
+export { SeekerNonces } from './seeker.js'
+
 const UPSTREAM = 'https://pro-api.coingecko.com/api/v3'
 const MINT = '[1-9A-HJ-NP-Za-km-z]{32,44}' // base58 address
 // path pattern -> cache seconds
@@ -23,6 +28,18 @@ const SAFE_VALUE = /^[a-z0-9]{1,8}$/
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url)
+
+    // Seeker owner check (Sign-in-with-Solana + Seeker Genesis Token): POST routes, same per-visitor limit.
+    if (url.pathname.startsWith('/seeker/')) {
+      if (env.LIMITER) {
+        const { success } = await env.LIMITER.limit({
+          key: `seeker:${request.headers.get('cf-connecting-ip') ?? 'unknown'}`,
+        })
+        if (!success) return new Response('slow down', { status: 429 })
+      }
+      return handleSeeker(request, env, url.pathname)
+    }
+
     const route = ROUTES.find(([re]) => re.test(url.pathname))
     if (request.method !== 'GET' || !route) return new Response('not found', { status: 404 })
 
