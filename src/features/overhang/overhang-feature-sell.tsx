@@ -4,6 +4,7 @@ import { Button } from 'heroui-native/button'
 import { useState } from 'react'
 import { Linking, Text, View } from 'react-native'
 
+import { ShellUiGradientButton } from '@/features/shell/ui/shell-ui-gradient'
 import { formatError } from '@/features/wallet/util/format-error'
 
 import { executeSell, quoteSell } from './data-access/jupiter-sell'
@@ -49,9 +50,14 @@ export function OverhangFeatureSell({ mint, symbol }: { mint: string; symbol: st
       </Text>
       <View className="flex-row gap-2">
         {PARTS.map((p) => (
-          <Button className="flex-1" key={p} onPress={() => setPart(p)} variant={p === part ? 'primary' : 'outline'}>
-            <Button.Label>{p}%</Button.Label>
-          </Button>
+          <ShellUiGradientButton
+            grow
+            height={48}
+            key={p}
+            label={`${p}%`}
+            onPress={() => setPart(p)}
+            selected={p === part}
+          />
         ))}
       </View>
       {quote.isError ? <Text className="text-red-500">{formatError(quote.error)}</Text> : null}
@@ -70,19 +76,20 @@ export function OverhangFeatureSell({ mint, symbol }: { mint: string; symbol: st
           your tokens are worth. Try a smaller part.
         </Text>
       ) : null}
-      <Button
-        isDisabled={!quote.data || sell.isPending}
-        onPress={() => sell.mutate()}
-        variant={high ? 'danger' : 'primary'}
-      >
-        <Button.Label>
-          {sell.isPending
-            ? 'Confirm in your wallet…'
-            : high
-              ? `Sell ${part}% anyway (−${impact.toFixed(0)}%)`
-              : `Sell ${part}% for SOL`}
-        </Button.Label>
-      </Button>
+      {/* A sale that crashes the price stays red: the brand gradient should never make it look inviting. */}
+      {high ? (
+        <Button isDisabled={sell.isPending} onPress={() => sell.mutate()} variant="danger">
+          <Button.Label>
+            {sell.isPending ? 'Confirm in your wallet…' : `Sell ${part}% anyway (−${impact.toFixed(0)}%)`}
+          </Button.Label>
+        </Button>
+      ) : (
+        <ShellUiGradientButton
+          disabled={!quote.data || sell.isPending}
+          label={sell.isPending ? 'Confirm in your wallet…' : `Sell ${part}% for SOL`}
+          onPress={() => sell.mutate()}
+        />
+      )}
       {sell.isError ? <Text className="text-red-500">{formatError(sell.error)}</Text> : null}
       {sell.data ? (
         <Text className="text-green-500" onPress={() => Linking.openURL(`https://solscan.io/tx/${sell.data}`)}>

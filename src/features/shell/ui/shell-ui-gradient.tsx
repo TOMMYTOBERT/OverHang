@@ -131,29 +131,52 @@ export function ShellUiGradientButton({
   width,
   height = 52,
   arrow = false,
+  disabled = false,
+  selected,
+  grow = false,
 }: {
   label: string
   onPress: () => void
   width?: number
   height?: number
   arrow?: boolean
+  disabled?: boolean // dimmed and ignores taps
+  selected?: boolean // for a set of options: the chosen one is filled, the others (false) are outlined
+  grow?: boolean // share a row with its siblings instead of taking the full width
 }) {
   const [measured, setMeasured] = useState(0)
   const w = width ?? measured
   const dot = height - 16
+  const filled = selected !== false
   return (
     <Pressable
       accessibilityLabel={label}
       accessibilityRole="button"
+      accessibilityState={{ disabled, selected }}
+      disabled={disabled}
       onLayout={width ? undefined : (e) => setMeasured(e.nativeEvent.layout.width)}
       onPress={onPress}
-      style={({ pressed }) => ({ height, opacity: pressed ? 0.85 : 1, width: width ?? '100%' })}
+      style={({ pressed }) => ({
+        height,
+        opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
+        ...(width ? { width } : grow ? { flex: 1 } : { width: '100%' }),
+      })}
     >
-      {w > 0 ? <ShellUiGradientPill height={height} width={w} /> : null}
+      {filled && w > 0 ? <ShellUiGradientPill height={height} width={w} /> : null}
+      {filled ? null : (
+        <View
+          style={{
+            ...StyleSheet.absoluteFill,
+            borderColor: 'rgba(255,255,255,0.15)',
+            borderRadius: height / 2,
+            borderWidth: 1,
+          }}
+        />
+      )}
       <View style={{ alignItems: 'center', flex: 1, justifyContent: 'center' }}>
         <Text
           style={{
-            color: '#000000',
+            color: filled ? '#000000' : '#FFFFFF',
             fontFamily: FONT.mono,
             fontSize: 15,
             letterSpacing: 1.5,

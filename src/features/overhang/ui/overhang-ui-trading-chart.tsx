@@ -339,6 +339,20 @@ export function OverhangUiTradingChart({
             lines: walls.
           </Text>
         ) : null}
+        {/* Indicators and drawing tools live on GeckoTerminal; its token page opens the token's busiest pool. */}
+        <Pressable
+          accessibilityLabel="Open the full chart on GeckoTerminal"
+          accessibilityRole="link"
+          className="w-full pt-1"
+          hitSlop={8}
+          onPress={() =>
+            void Linking.openURL(`https://www.geckoterminal.com/solana/tokens/${encodeURIComponent(mint)}`)
+          }
+        >
+          <Text className="text-xs text-neutral-400">
+            Candles by CoinGecko · <Text className="text-white">Open on GeckoTerminal ↗</Text>
+          </Text>
+        </Pressable>
       </View>
     </View>
   )
