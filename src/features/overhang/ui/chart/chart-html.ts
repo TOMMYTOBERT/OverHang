@@ -180,6 +180,8 @@ const PAGE_SCRIPT = `
 
   // Scale the price axis to the candle bodies in view, not their wicks: one odd near-zero fill on a young token would
   // otherwise squash every other candle into a thin band. A wick past the edge is simply cut off.
+  // This replaces the series' own autoscale, primitives included, so the walls close above the price (the profile's
+  // range while you look at the latest candles) are added back here; without them a near wall sits off the top.
   function bodyRange() {
     var r = chart.timeScale().getVisibleLogicalRange();
     if (!r || !bars.length) return null;
@@ -187,6 +189,11 @@ const PAGE_SCRIPT = `
     for (var i = Math.max(0, Math.floor(r.from)); i <= Math.min(bars.length - 1, Math.ceil(r.to)); i++) {
       lo = Math.min(lo, bars[i][1], bars[i][4]);
       hi = Math.max(hi, bars[i][1], bars[i][4]);
+    }
+    var walls = profile.autoscaleInfo(r.from, r.to);
+    if (walls && lo <= hi) {
+      lo = Math.min(lo, walls.priceRange.minValue);
+      hi = Math.max(hi, walls.priceRange.maxValue);
     }
     return lo <= hi ? { priceRange: { minValue: lo, maxValue: hi } } : null;
   }

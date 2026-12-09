@@ -91,7 +91,8 @@ export function OverhangFeatureTokens({
           />
         </Pressable>
       ) : null}
-      {tokens.isSuccess ? (
+      {/* Wait for the prices too: "0 tracked by CoinGecko" while they load reads as if CoinGecko knew none. */}
+      {tokens.isSuccess && !infos.isLoading ? (
         <Text className="text-xs text-neutral-600">
           {plural(tokens.data.length, 'token')} in wallet · {rows.length} tracked by CoinGecko
         </Text>
