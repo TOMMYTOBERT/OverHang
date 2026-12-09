@@ -19,6 +19,7 @@ import { scheduleOnRN } from 'react-native-worklets'
 import { BRAND_GRADIENT } from '@/features/shell/ui/fonts'
 import { ShellUiGradientBadge, ShellUiGradientButton, ShellUiGradientText } from '@/features/shell/ui/shell-ui-gradient'
 
+import { plural } from './data-access/overhang-core'
 import { $seeker, anySeekerOwner } from './data-access/seeker'
 import { OverhangUiSolCoin, SOL_GREEN, SOL_PURPLE } from './ui/overhang-ui-sol-coin'
 import { vibrate } from './ui/vibrate'
@@ -482,7 +483,7 @@ export function OverhangFeatureGame() {
                     </Text>
                   )}
                   <Text className="text-center text-lg text-white">
-                    {result.score} dumps dodged in {result.seconds}s
+                    {plural(result.score, 'dump')} dodged in {result.seconds}s
                   </Text>
                   <ShellUiGradientText align="center" size={24} text={verdict(result.score)} />
                   <Text className="text-center" style={{ color: '#A3A3A3' }}>

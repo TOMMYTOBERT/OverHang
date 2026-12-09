@@ -32,7 +32,7 @@ import {
 } from './ui/overhang-ui'
 import { type ChartHandle, type ChartMode, OverhangUiTradingChart } from './ui/overhang-ui-trading-chart'
 
-const every = (ms: number) => (ms >= 60_000 ? `${ms / 60_000} min` : `${ms / 1000}s`)
+const every = (ms: number) => (ms === 60_000 ? 'minute' : ms > 60_000 ? `${ms / 60_000} min` : `${ms / 1000}s`)
 
 function WallRow({ band, max, price, i }: { band: Band; max: number; price: number; i: number }) {
   return (
@@ -173,8 +173,11 @@ export function OverhangFeatureToken({ mint }: { mint: string }) {
               <View className="gap-2">
                 <Text className="text-xs font-label uppercase tracking-widest text-neutral-500">No wall data</Text>
                 <Text className="text-base leading-relaxed text-white">
-                  Only {d.walls.pricedHolders} of the top {d.walls.totalHolders} holders have a known buy price, so the
-                  chart shows the price without walls. Overhang works best on smaller, newer tokens.
+                  {d.walls.pricedHolders === 0
+                    ? `None of the top ${d.walls.totalHolders} holders has`
+                    : `Only ${d.walls.pricedHolders} of the top ${d.walls.totalHolders} holders ${d.walls.pricedHolders === 1 ? 'has' : 'have'}`}{' '}
+                  a known buy price, so the chart shows the price without walls. Overhang works best on smaller, newer
+                  tokens.
                 </Text>
               </View>
             )}

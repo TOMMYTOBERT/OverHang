@@ -10,6 +10,7 @@ import { formatError } from '@/features/wallet/util/format-error'
 import { useTokenInfos, useWalletTokens } from './data-access/use-overhang'
 import { ShellUiGradientText } from '@/features/shell/ui/shell-ui-gradient'
 
+import { plural } from './data-access/overhang-core'
 import { fmtUsd, Logo, Section, WalletName } from './ui/overhang-ui'
 
 // A bag: every token in a wallet that CoinGecko can price, biggest position first.
@@ -92,7 +93,7 @@ export function OverhangFeatureTokens({
       ) : null}
       {tokens.isSuccess ? (
         <Text className="text-xs text-neutral-600">
-          {tokens.data.length} tokens in wallet · {rows.length} tracked by CoinGecko
+          {plural(tokens.data.length, 'token')} in wallet · {rows.length} tracked by CoinGecko
         </Text>
       ) : null}
     </Section>

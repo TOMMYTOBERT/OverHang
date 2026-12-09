@@ -6,6 +6,8 @@ import {
   chartPrice,
   computeWalls,
   costBasis,
+  plural,
+  priceText,
   decodeWalletBytes,
   groupTradeMarks,
   groupWeekly,
@@ -213,4 +215,16 @@ test('decodeWalletBytes undoes wallet-ui turning base64 text into bytes', () => 
   assert.deepEqual(decodeWalletBytes(fromWalletUi(message)), Array.from(message))
   // Already real bytes (a fixed wallet-ui): left alone.
   assert.deepEqual(decodeWalletBytes(message), Array.from(message))
+})
+
+test('plural and priceText read well', () => {
+  assert.equal(plural(1, 'holder'), '1 holder')
+  assert.equal(plural(0, 'holder'), '0 holders')
+  assert.equal(plural(7, 'holder'), '7 holders')
+  assert.equal(priceText(12.345), '12.35')
+  assert.equal(priceText(0.5), '0.5000')
+  assert.equal(priceText(0.0000708), '0.0000708')
+  assert.equal(priceText(1.234e-7), '0.000000123') // not "1.23e-7"
+  assert.equal(priceText(9.99e-9), '0.00000000999')
+  assert.equal(priceText(0), '0')
 })

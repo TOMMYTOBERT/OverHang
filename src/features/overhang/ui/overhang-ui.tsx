@@ -4,6 +4,7 @@ import { Stack } from 'expo-router'
 import { Image, Linking, Pressable, Text, View } from 'react-native'
 
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
+import { priceText } from '@/features/overhang/data-access/overhang-core'
 import { useGetPrimarySkrDomain } from '@/features/wallet/data-access/use-get-primary-skr-domain'
 import Animated, {
   interpolateColor,
@@ -13,7 +14,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 
-export const fmtPrice = (p: number) => `$${p < 0.01 ? p.toPrecision(3) : p < 1 ? p.toFixed(4) : p.toFixed(2)}`
+export const fmtPrice = (p: number) => `$${priceText(p)}`
 export const fmtPct = (n: number) => `${n.toFixed(1)}%`
 export const fmtUsd = (n: number) =>
   n >= 1e6

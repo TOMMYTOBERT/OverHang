@@ -1,5 +1,5 @@
 // Pure alert logic: what to notify about, given a watched token's state and fresh data. Runs under plain Node for tests.
-import { crossedWall, holderMoves, type Holder, type Trade } from './overhang-core.ts'
+import { crossedWall, holderMoves, priceText, type Holder, type Trade } from './overhang-core.ts'
 
 export interface Watch {
   mint: string
@@ -34,8 +34,8 @@ export function checkWatch(
     alerts.push({
       mint: w.mint,
       title: `${w.symbol} hit your take-profit`,
-      body: `Price is $${price.toPrecision(3)}, your target was $${w.targetPrice.toPrecision(3)}. Tap to sell.`,
-      short: `TP $${w.targetPrice.toPrecision(3)} hit`,
+      body: `Price is $${priceText(price)}, your target was $${priceText(w.targetPrice)}. Tap to sell.`,
+      short: `TP $${priceText(w.targetPrice)} hit`,
     })
     next.targetPrice = undefined
   }

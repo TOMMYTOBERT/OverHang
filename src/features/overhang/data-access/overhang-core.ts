@@ -252,3 +252,18 @@ export function decodeWalletBytes(bytes: Uint8Array): number[] {
   const text = String.fromCharCode(...bytes)
   return BASE64.test(text) ? Array.from(getBase64Encoder().encode(text)) : Array.from(bytes)
 }
+
+// "1 holder", "3 holders".
+export function plural(n: number, word: string): string {
+  return `${n} ${n === 1 ? word : `${word}s`}`
+}
+
+// A dollar price without the "$": 2 decimals from $1, 4 below that, 3 significant digits below a cent. Never the
+// "1.23e-7" that toPrecision gives for the tiny prices long-tail tokens often have.
+export function priceText(p: number): string {
+  if (p >= 1) return p.toFixed(2)
+  if (p >= 0.01) return p.toFixed(4)
+  if (!(p > 0)) return '0'
+  const s = p.toPrecision(3)
+  return s.includes('e') ? p.toFixed(Math.min(20, 2 - Math.floor(Math.log10(p)))) : s
+}

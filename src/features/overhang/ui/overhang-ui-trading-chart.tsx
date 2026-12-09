@@ -3,6 +3,7 @@ import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import { WebView, type WebViewMessageEvent } from 'react-native-webview'
 
 import {
+  plural,
   chartPrice,
   costBasis,
   crossedWall,
@@ -245,7 +246,7 @@ export function OverhangUiTradingChart({
                 {crossed
                   ? crossed.wallets === 0
                     ? 'No top holder breaks even on the way up here.'
-                    : `${crossed.wallets} holders break even · ${crossed.supplyPct.toFixed(1)}% · ≈${fmtUsd((crossed.usd * level) / price)} could sell`
+                    : `${plural(crossed.wallets, 'holder')} ${crossed.wallets === 1 ? 'breaks' : 'break'} even · ${crossed.supplyPct.toFixed(1)}% · ≈${fmtUsd((crossed.usd * level) / price)} could sell`
                   : 'Below the current price.'}
               </Text>
             ) : null}
@@ -322,7 +323,7 @@ export function OverhangUiTradingChart({
       <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1">
         {history && history.length > 0 && history.length < 30 ? (
           <Text className="w-full text-xs text-neutral-400">
-            Only {history.length} candles: this token is young. Try a shorter interval.
+            Only {plural(history.length, 'candle')}: this token is young. Try a shorter interval.
           </Text>
         ) : null}
         <Text className="text-[10px] font-semibold text-brand">● LIVE</Text>
