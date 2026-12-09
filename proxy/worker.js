@@ -11,23 +11,33 @@ const UPSTREAM = 'https://pro-api.coingecko.com/api/v3'
 const MINT = '[1-9A-HJ-NP-Za-km-z]{32,44}' // base58 address
 // path pattern -> cache seconds
 const ROUTES = [
-  [new RegExp(`^/onchain/simple/networks/solana/token_price/${MINT}(,${MINT})*$`), 30],
+  [new RegExp(`^/onchain/simple/networks/solana/token_price/${MINT}(,${MINT}){0,29}$`), 30],
   [new RegExp(`^/onchain/networks/solana/tokens/${MINT}/top_holders$`), 300],
   [new RegExp(`^/onchain/networks/solana/tokens/${MINT}/trades$`), 30],
   [new RegExp(`^/onchain/networks/solana/tokens/${MINT}/(info|pools)$`), 600],
   [new RegExp(`^/onchain/networks/solana/tokens/${MINT}/ohlcv/minute$`), 20], // the chart promises 20s updates
   [new RegExp(`^/onchain/networks/solana/tokens/${MINT}/ohlcv/(hour|day)$`), 120],
   [/^\/onchain\/networks\/solana\/trending_pools$/, 300],
-  [new RegExp(`^/onchain/networks/solana/tokens/multi/${MINT}(,${MINT})*$`), 60],
+  [new RegExp(`^/onchain/networks/solana/tokens/multi/${MINT}(,${MINT}){0,29}$`), 60], // the app asks 30 at a time
 ]
 
-// The only query settings the app sends. Anything else is dropped, so junk like ?x=1 can't skip the cache.
-const PARAMS = ['holders', 'include_pnl_details', 'aggregate', 'limit']
-const SAFE_VALUE = /^[a-z0-9]{1,8}$/
+// The only query settings the app sends, with the only values it uses. Anything else is dropped, so neither junk
+// like ?x=1 nor a made-up value like ?limit=999 can skip the cache and spend the CoinGecko key on a new call.
+const PARAMS = {
+  holders: ['40'],
+  include_pnl_details: ['true'],
+  aggregate: ['1', '4', '5', '15'],
+  limit: ['3', '24', '1000'],
+}
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url)
+    // HTTPS only: send plain-http callers to the same address over https (308 keeps the method and body).
+    if (url.protocol === 'http:') {
+      url.protocol = 'https:'
+      return Response.redirect(url.toString(), 308)
+    }
 
     // Seeker owner check (Sign-in-with-Solana + Seeker Genesis Token): POST routes, same per-visitor limit.
     if (url.pathname.startsWith('/seeker/')) {
@@ -44,9 +54,9 @@ export default {
     if (request.method !== 'GET' || !route) return new Response('not found', { status: 404 })
 
     const query = new URLSearchParams()
-    for (const k of PARAMS) {
+    for (const [k, allowed] of Object.entries(PARAMS)) {
       const v = url.searchParams.get(k)
-      if (v !== null && SAFE_VALUE.test(v)) query.set(k, v)
+      if (v !== null && allowed.includes(v)) query.set(k, v)
     }
     const search = query.size ? `?${query}` : ''
 
