@@ -14,7 +14,7 @@ const STEPS = [
   ],
   [
     'Live chart',
-    'Hold and drag on the chart to see how many top holders break even at any price. Dots are their recent buys and sells.',
+    'Hold and drag on the chart to see how many top holders break even at any price. Arrows are their recent buys and sells.',
   ],
   [
     'Alerts',

@@ -1,4 +1,4 @@
-import { type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import { type Ref, useEffect, useEffectEvent, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import { WebView, type WebViewMessageEvent } from 'react-native-webview'
 
@@ -161,8 +161,9 @@ export function OverhangUiTradingChart({
 
   // Everything the screen has (history plus every refresh since): on load, on a new interval or token, and when
   // switching between candles and line. Sending the history alone would drop the candles added since it loaded.
-  useEffect(() => {
-    if (!session || !history) return
+  // An effect event reads the newest candles without making every live refresh resend all of them (the small
+  // 'tail' message below handles those); walls and trades follow in their own message.
+  const sendAll = useEffectEvent(() => {
     send({
       type: 'data',
       mode,
@@ -172,7 +173,9 @@ export function OverhangUiTradingChart({
       candles: candles.map(row),
     })
     shownKey.current = `${session}:${intervalKey}`
-    // `send` only reads a ref; walls and trades follow in their own message below.
+  })
+  useEffect(() => {
+    if (session && history) sendAll()
   }, [session, history, mode, precision, intervalKey])
 
   // Live updates: only the newest candles travel, not the whole history again.

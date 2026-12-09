@@ -27,6 +27,9 @@
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_API_URL": "https://overhang-proxy.overhang-app.workers.dev"
+      },
+      "android": {
+        "buildType": "apk"
       }
     }
   }

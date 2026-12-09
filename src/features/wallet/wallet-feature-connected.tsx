@@ -4,6 +4,7 @@ import type { Account, useMobileWallet } from '@wallet-ui/react-native-kit'
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 
+import { isAddress } from '@/features/overhang/data-access/overhang-core'
 import { $seeker, isSeekerOwner, verifySeeker } from '@/features/overhang/data-access/seeker'
 import { OverhangFeatureDiscover } from '@/features/overhang/overhang-feature-discover'
 import { OverhangFeatureTokens } from '@/features/overhang/overhang-feature-tokens'
@@ -15,6 +16,12 @@ import { useGetPrimarySkrDomain } from '@/features/wallet/data-access/use-get-pr
 import { ellipsify } from '@/features/wallet/util/ellipsify'
 import { formatError } from '@/features/wallet/util/format-error'
 
+// README screenshots and the demo video only: a public wallet with a real bag, set as EXPO_PUBLIC_DEMO_WALLET in
+// .env.development.local (git ignores it, so release builds never have it). Home then shows that wallet's bag, marked
+// "Demo"; selling and Verify Seeker always stay with the wallet you connected. Ignored in release builds (__DEV__).
+const DEMO_WALLET = process.env.EXPO_PUBLIC_DEMO_WALLET
+const demo = __DEV__ && DEMO_WALLET && isAddress(DEMO_WALLET) ? DEMO_WALLET : null
+
 export function WalletFeatureConnected({
   account,
   wallet,
@@ -22,8 +29,9 @@ export function WalletFeatureConnected({
   account: Account
   wallet: ReturnType<typeof useMobileWallet>
 }) {
-  const balance = useGetBalance(account.address)
-  const { data: skrDomain } = useGetPrimarySkrDomain(account.address)
+  const shown = (demo ?? account.address) as typeof account.address
+  const balance = useGetBalance(shown)
+  const { data: skrDomain } = useGetPrimarySkrDomain(shown)
   const sol = balance.data?.value !== undefined ? Number(balance.data.value) / 1e9 : null
   const seeker = isSeekerOwner(useStore($seeker), account.address)
   const [checking, setChecking] = useState(false)
@@ -55,7 +63,8 @@ export function WalletFeatureConnected({
         <View className="flex-row items-center gap-3">
           <View className="h-2 w-2 rounded-full bg-green-500" />
           <Text className="flex-1 text-sm text-neutral-400" numberOfLines={1}>
-            {skrDomain ?? ellipsify(account.address)}
+            {demo ? 'Demo · ' : ''}
+            {skrDomain ?? ellipsify(shown)}
             {sol != null ? ` · ${sol.toFixed(3)} SOL` : ''}
           </Text>
           {seeker ? (
@@ -77,7 +86,7 @@ export function WalletFeatureConnected({
           </Text>
         ) : null}
       </View>
-      <OverhangFeatureTokens owner={account.address} />
+      <OverhangFeatureTokens owner={shown} />
       <OverhangFeatureWatching />
       <OverhangFeatureDiscover />
       <OverhangFeatureWallets />

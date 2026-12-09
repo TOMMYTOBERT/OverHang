@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { Link, Stack } from 'expo-router'
 import * as Sharing from 'expo-sharing'
 import { type ComponentRef, useEffect, useRef, useState } from 'react'
-import { Linking, Pressable, Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { captureRef } from 'react-native-view-shot'
 
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
@@ -16,10 +16,12 @@ import { OverhangFeatureSell } from './overhang-feature-sell'
 import { OverhangFeatureWatch } from './overhang-feature-watch'
 import {
   ago,
+  CoinGeckoCredit,
   fmtPct,
   fmtPrice,
   fmtUsd,
   LivePrice,
+  Logo,
   PANEL_BG,
   Section,
   short,
@@ -27,7 +29,6 @@ import {
   Stat,
   useCountUp,
   WalletName,
-  Logo,
 } from './ui/overhang-ui'
 import { type ChartHandle, type ChartMode, OverhangUiTradingChart } from './ui/overhang-ui-trading-chart'
 
@@ -346,11 +347,7 @@ export function OverhangFeatureToken({ mint }: { mint: string }) {
         </>
       ) : null}
 
-      <Pressable onPress={() => Linking.openURL('https://www.coingecko.com/en/api')}>
-        <Text className="pb-6 text-center text-xs text-neutral-600">
-          On-chain data provided by GeckoTerminal · Data by CoinGecko API
-        </Text>
-      </Pressable>
+      <CoinGeckoCredit />
     </ShellUiPage>
   )
 }

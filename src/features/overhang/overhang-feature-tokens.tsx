@@ -15,7 +15,7 @@ import { fmtUsd, Logo, Section, WalletName } from './ui/overhang-ui'
 // A bag: every token in a wallet that CoinGecko can price, biggest position first.
 export function OverhangFeatureTokens({
   owner,
-  title = 'Your bag',
+  title = 'What you hold',
   onRemove,
 }: {
   owner: Address

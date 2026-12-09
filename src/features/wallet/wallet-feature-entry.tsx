@@ -4,6 +4,7 @@ import { Text, View } from 'react-native'
 import { OverhangFeatureDiscover } from '@/features/overhang/overhang-feature-discover'
 import { OverhangFeatureWallets } from '@/features/overhang/overhang-feature-wallets'
 import { OverhangFeatureWatching } from '@/features/overhang/overhang-feature-watching'
+import { CoinGeckoCredit } from '@/features/overhang/ui/overhang-ui'
 import { ShellUiGradientText } from '@/features/shell/ui/shell-ui-gradient'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import { WalletFeatureConnected } from '@/features/wallet/wallet-feature-connected'
@@ -35,6 +36,7 @@ export function WalletFeatureEntry() {
           <OverhangFeatureWallets />
         </>
       )}
+      <CoinGeckoCredit />
     </ShellUiPage>
   )
 }

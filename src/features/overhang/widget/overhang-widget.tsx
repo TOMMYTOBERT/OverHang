@@ -26,7 +26,10 @@ export function OverhangWidget({ watches }: { watches: Watch[] }) {
         flexGap: 6,
       }}
     >
-      <TextWidget style={{ fontSize: 13, color: '#F97316', fontWeight: 'bold' }} text="OVERHANG · top holders" />
+      <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', justifyContent: 'space-between' }}>
+        <TextWidget style={{ fontSize: 13, color: '#F97316', fontWeight: 'bold' }} text="OVERHANG · top holders" />
+        <TextWidget style={{ fontSize: 10, color: '#737373' }} text="Data: CoinGecko" />
+      </FlexWidget>
       {watches.length === 0 ? (
         <TextWidget
           style={{ fontSize: 13, color: '#A3A3A3' }}

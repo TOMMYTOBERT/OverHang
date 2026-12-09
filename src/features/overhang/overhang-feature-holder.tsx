@@ -4,7 +4,18 @@ import { Linking, Pressable, Text, View } from 'react-native'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 
 import { useOverhang, useTokenInfos } from './data-access/use-overhang'
-import { ago, fmtPct, fmtPrice, fmtUsd, PANEL_BG, Section, short, Stat, WalletName } from './ui/overhang-ui'
+import {
+  ago,
+  CoinGeckoCredit,
+  fmtPct,
+  fmtPrice,
+  fmtUsd,
+  PANEL_BG,
+  Section,
+  short,
+  Stat,
+  WalletName,
+} from './ui/overhang-ui'
 
 const num = (s: string | null | undefined) => (s == null ? null : Number(s))
 
@@ -98,6 +109,7 @@ export function OverhangFeatureHolder({ mint, address }: { mint: string; address
           </Pressable>
         ))}
       </Section>
+      <CoinGeckoCredit />
     </ShellUiPage>
   )
 }

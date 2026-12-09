@@ -1,7 +1,7 @@
 import { type PropsWithChildren, type ReactNode, useEffect, useRef, useState } from 'react'
 import type { Address } from '@solana/kit'
 import { Stack } from 'expo-router'
-import { Image, Text, View } from 'react-native'
+import { Image, Linking, Pressable, Text, View } from 'react-native'
 
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import { useGetPrimarySkrDomain } from '@/features/wallet/data-access/use-get-primary-skr-domain'
@@ -164,5 +164,22 @@ export function OverhangUiBadLink() {
       <Stack.Screen options={{ title: 'Invalid link' }} />
       <Text className="pt-4 text-neutral-500">This link doesn&apos;t point to a valid Solana address.</Text>
     </ShellUiPage>
+  )
+}
+
+// CoinGecko's API terms ask apps to credit them wherever their data shows: every price, candle, holder and trending
+// token in Overhang comes from them. Shown at the foot of each screen that uses it.
+export function CoinGeckoCredit() {
+  return (
+    <Pressable
+      accessibilityLabel="Data by CoinGecko API. Opens coingecko.com"
+      accessibilityRole="link"
+      hitSlop={8}
+      onPress={() => void Linking.openURL('https://www.coingecko.com/en/api')}
+    >
+      <Text className="pb-6 pt-2 text-center text-xs text-neutral-600">
+        On-chain data provided by GeckoTerminal · Data by CoinGecko API ↗
+      </Text>
+    </Pressable>
   )
 }
