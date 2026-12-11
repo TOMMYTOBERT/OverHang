@@ -41,8 +41,9 @@ honest limits, end card.
 
 - [x] Deploy the proxy to Cloudflare (https://overhang-proxy.overhang-app.workers.dev) and build the preview APK (eas.json `preview` env)
 - [x] Latest proxy is live (checked 11 Dec: 20s minute candles, https redirect and the /seeker routes all answer)
-- [ ] Rebuild the APK so it includes the holder gain/loss fix, test it away from home Wi-Fi
+- [x] Rebuild the APK so it includes the holder gain/loss fix (1.4.0 build 10, Expo, 11 Dec)
+- [ ] Test build 10 away from home Wi-Fi
 - [x] Record the video
-- [ ] Upload the video (YouTube) and link it at the top of the README
-- [ ] GitHub release with the APK, linked in the README
+- [x] Upload the video (YouTube) and link it at the top of the README: https://www.youtube.com/shorts/FIsY4V0GEGk
+- [x] GitHub release with the APK, linked in the README
 - [ ] Push the repo to GitHub (public), link APK + video + repo in the Earn form

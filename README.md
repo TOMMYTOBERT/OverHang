@@ -5,6 +5,13 @@ where they will sell, and tells you the moment one of them does. Then you sell i
 
 Built for the Long Tail hackathon (Superteam Earn × CoinGecko), Seeker track.
 
+**[▶ Watch the 2-minute demo](https://www.youtube.com/shorts/FIsY4V0GEGk)** ·
+**[⬇ Download the APK (v1.4.0)](https://github.com/TOMMYTOBERT/OverHang/releases/latest/download/overhang-1.4.0.apk)** ·
+[All releases](https://github.com/TOMMYTOBERT/OverHang/releases)
+
+Install: download the APK on an Android phone (Seeker or any Android 7+), open it and allow installing from this
+source. Connect a wallet through Mobile Wallet Adapter, or look up any token and wallet without connecting.
+
 <p>
   <img src="docs/screenshots/home.png" width="180" alt="Your bag, trending tokens and Verify Seeker" />
   <img src="docs/screenshots/token.png" width="180" alt="Verdict and the candle chart with walls" />
