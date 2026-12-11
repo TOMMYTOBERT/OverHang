@@ -10,6 +10,7 @@ import {
   priceText,
   decodeWalletBytes,
   groupTradeMarks,
+  livePnl,
   groupWeekly,
   holderMoves,
   isAddress,
@@ -227,4 +228,11 @@ test('plural and priceText read well', () => {
   assert.equal(priceText(1.234e-7), '0.000000123') // not "1.23e-7"
   assert.equal(priceText(9.99e-9), '0.00000000999')
   assert.equal(priceText(0), '0')
+})
+
+test('livePnl follows the live price, not the stale PnL field', () => {
+  // bought at 0.000465, CoinGecko still says -30%, price has moved to 0.000352: -24%, which matches "rises 32%"
+  assert.equal(Math.round(livePnl(h(7, 0.000465, 1.4, -30), 0.000352)!), -24)
+  assert.equal(livePnl(h(8, null, 1, 12), 1), 12) // no buy price: fall back to the field
+  assert.equal(livePnl(h(9, null, 1), 1), null)
 })

@@ -118,6 +118,13 @@ export function costBasis(holders: Holder[], price: number) {
     .map((h) => ({ p: buyPrice(h), pct: Number(h.percentage), under: buyPrice(h) > price }))
 }
 
+// A holder's gain or loss in % at the live price, from their average buy price, so it always agrees with the
+// break-even text. CoinGecko's own PnL field lags the price; it is only the fallback when the buy price is unknown.
+export function livePnl(h: Holder, price: number) {
+  if (buyPrice(h) > 0 && price > 0) return (price / buyPrice(h) - 1) * 100
+  return h.unrealized_pnl_percentage == null ? null : Number(h.unrealized_pnl_percentage)
+}
+
 // Holders sitting on a big gain: the supply most likely to be sold into any rally.
 export function profitTakers(holders: Holder[], minGainPct = 300) {
   const deep = holders.filter((h) => isPerson(h) && Number(h.unrealized_pnl_percentage ?? -Infinity) >= minGainPct)

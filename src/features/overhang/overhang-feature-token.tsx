@@ -9,7 +9,7 @@ import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 
-import { verdict, VERDICT_RANGE_PCT, type Band, type Walls } from './data-access/overhang-core'
+import { livePnl, verdict, VERDICT_RANGE_PCT, type Band, type Walls } from './data-access/overhang-core'
 import { INTERVALS, type Interval, useCandles, useOverhang, useTokenInfos } from './data-access/use-overhang'
 import { OverhangFeatureOrder } from './overhang-feature-order'
 import { OverhangFeatureSell } from './overhang-feature-sell'
@@ -324,7 +324,7 @@ export function OverhangFeatureToken({ mint }: { mint: string }) {
             title={`Top ${d.holders.length} holders`}
           >
             {d.holders.slice(0, allHolders ? undefined : 10).map((h) => {
-              const pnl = h.unrealized_pnl_percentage == null ? null : Number(h.unrealized_pnl_percentage)
+              const pnl = livePnl(h, d.price)
               return (
                 <Link
                   asChild

@@ -10,14 +10,20 @@ of them dumps. Then you sell in one tap from your own wallet.
 Holders of small Solana tokens live at the mercy of a few big wallets, and can't see them. Overhang uses CoinGecko's
 top-holders data (each holder's average buy price and PnL) to find the "walls" above the price where underwater
 holders break even and are likely to sell, and opens every token with a 2-second verdict: heavy overhead, some, or
-clear air. A live chart draws those walls as orange bands with every top-holder trade plotted on it; hold and drag to
+clear air. A live candle chart draws those walls as dashed lines with every top-holder trade marked on it; hold it at
 any price to see how many top holders break even on the way and roughly how much they could sell. Watch a token to
 get a notification when a top holder sells or the price breaks a wall. Then act from your own wallet: sell now via
 Jupiter, or place a real on-chain limit sell just under the next wall (Jupiter Trigger) that fills with the app
 closed. Built for Seeker: Mobile Wallet Adapter signing, .skr names for holders, home-screen widget. Every number shows
 its coverage; walls are facts about where people bought, not predictions.
 
-## Demo video script (≈ 90 s, screen-record the phone)
+## Demo video
+
+Final cut: 2:00, recorded from v1.4.0 on 11 Dec with Michiel's voice. Order: the problem (home), how it works, verdict,
+candle chart, crosshair (+38%: 11 holders, about $34k), one holder, alerts, sell now, follow a wallet, Dodge the Dump,
+honest limits, end card.
+
+### First script idea (≈ 90 s, kept for reference; not what was recorded)
 
 1. **Hook (10 s).** A real notification: "Blip: top holder #21 is selling · Sold $565". "When you hold a small token,
    this is the moment that matters. Most people find out an hour later."
@@ -34,7 +40,9 @@ its coverage; walls are facts about where people bought, not predictions.
 ## Checklist before submitting
 
 - [x] Deploy the proxy to Cloudflare (https://overhang-proxy.overhang-app.workers.dev) and build the preview APK (eas.json `preview` env)
-- [ ] Deploy the proxy change (`cd proxy && npx wrangler deploy`) so the chart really updates every 20s
-- [ ] Install the v1.3.0 preview APK, test away from home Wi-Fi
-- [ ] Record the video
+- [x] Latest proxy is live (checked 11 Dec: 20s minute candles, https redirect and the /seeker routes all answer)
+- [ ] Rebuild the APK so it includes the holder gain/loss fix, test it away from home Wi-Fi
+- [x] Record the video
+- [ ] Upload the video (YouTube) and link it at the top of the README
+- [ ] GitHub release with the APK, linked in the README
 - [ ] Push the repo to GitHub (public), link APK + video + repo in the Earn form

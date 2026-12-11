@@ -3,6 +3,7 @@ import { Linking, Pressable, Text, View } from 'react-native'
 
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 
+import { livePnl } from './data-access/overhang-core'
 import { useOverhang, useTokenInfos } from './data-access/use-overhang'
 import {
   ago,
@@ -43,7 +44,7 @@ export function OverhangFeatureHolder({ mint, address }: { mint: string; address
   }
 
   const buy = num(h.average_buy_price_usd)
-  const pnl = num(h.unrealized_pnl_percentage)
+  const pnl = livePnl(h, price)
   const toBreakEven = buy && buy > price ? (buy / price - 1) * 100 : null
   // Derived from position and % so the two numbers always agree (CoinGecko's own USD field often doesn't).
   const value = Number(h.value)
